@@ -18,7 +18,7 @@ export default function Privacy() {
       </ul>
 
       <h2>What the public can see</h2>
-      <p>The public tree shows <b>only an angel code, age, gender, clothing sizes and the wish list</b> (wants, needs, interests and any optional gift cards). Children’s names, photos, family contact details, addresses and family stories are never shown publicly. They are visible only to approved organizers. Sponsors never see each other’s details.</p>
+      <p>The public tree shows <b>only an angel code, age, gender, clothing sizes and the wish list</b> (wants, needs, interests and any optional gift cards). Children’s names, photos, family contact details, addresses and family stories are never shown publicly. The only thing shared beyond the organizers is a child’s <b>first name</b>, and only with the one sponsor who adopts that child (on their private My Angels page, in their confirmation email and on their gift list). Photos, last names, contact details, addresses and family stories stay with approved organizers. Sponsors never see each other’s details.</p>
 
       <h2>How we use it</h2>
       <ul>

@@ -31,7 +31,7 @@ const MUTED = rgb(0.4, 0.44, 0.42);
 const LINE = rgb(0.82, 0.86, 0.84);
 
 /** One printable page: the sponsor's own angel, from public-safe fields only (no names, photos or contact details). */
-export async function buildGiftPdf(c: PublicChild): Promise<Uint8Array> {
+export async function buildGiftPdf(c: PublicChild, childName = ""): Promise<Uint8Array> {
   const pdf = await PDFDocument.create();
   pdf.setTitle(`Gift & Glam - Angel ${c.code}`);
   pdf.setAuthor("Gift & Glam");
@@ -49,7 +49,7 @@ export async function buildGiftPdf(c: PublicChild): Promise<Uint8Array> {
   page.drawText(pdfSafe(`${DRIVE.name}  |  Your shopping list`), { x: M, y: 792 - 76, size: 11, font: reg, color: rgb(0.85, 0.93, 0.88) });
   let y = 792 - 100 - 34;
 
-  page.drawText("ANGEL", { x: M, y, size: 11, font: bold, color: MUTED });
+  page.drawText(pdfSafe(childName ? `ANGEL  |  ${childName}` : "ANGEL"), { x: M, y, size: 11, font: bold, color: MUTED });
   y -= 44;
   page.drawText(pdfSafe(c.code), { x: M, y, size: 46, font: bold, color: RED });
   const meta = [c.age != null ? `${c.age} years old` : "", c.gender || ""].filter(Boolean).join("  |  ");

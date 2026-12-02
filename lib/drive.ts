@@ -12,7 +12,8 @@ export const DRIVE = {
   shipByLabel: "Dec 8",
   shipByLong: "December 8th",
   dropOffPending: "Oh MyMy Nail & Beauty Bar\n4960 Redan Road, Stone Mountain, GA\n404-228-0650\nHours: 9:00 AM – 7:00 PM",
-  giftSuggestion: "If you’re able, please choose three gifts. Aim for one need, one wish, and one more item from the list.",
+  giftSuggestion: "Sponsoring an angel means you’re providing that child’s Christmas. Buy as much as you’d like, with a minimum of 3–4 gifts from their list: their needs first, then their wishes.",
+  toyDonation: "Not sponsoring a child? You can still help: please donate at least 3 new, unwrapped toys.",
   goal: 60,
 };
 

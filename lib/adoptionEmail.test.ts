@@ -21,3 +21,18 @@ describe("adoption email", () => {
     expect(adoptionEmailHtml({ firstName: "<b>x", c, link: "https://e.test" })).not.toContain("<b>x");
   });
 });
+
+import { sponsorChildName, toPublic } from "./child";
+describe("child first name", () => {
+  it("is first name only and never part of the public record", () => {
+    expect(sponsorChildName({ first_name: "  Taylor Marie Fictional " })).toBe("Taylor");
+    expect(sponsorChildName({ first_name: "" })).toBe("");
+    expect(JSON.stringify(toPublic({ id: "1", no: 1, angel_code: "G26-001", first_name: "Taylor", family_id: "f", status: "available", wants: [], needs: [], faves: [], approved: true, decision: "approved" } as never, []))).not.toContain("Taylor");
+  });
+  it("email names the child and states the 3-4 gift minimum", () => {
+    const html = adoptionEmailHtml({ firstName: "Pat", childName: "Taylor", c, link: "https://e.test" });
+    expect(html).toContain("Taylor, Angel G26-001");
+    expect(html).toContain("minimum of 3–4 gifts");
+    expect(html).toContain("3 new, unwrapped toys");
+  });
+});

@@ -5,7 +5,7 @@ const MESSAGES = [
   "Every child on this tree has a wish, and you can be the one who makes it come true. Choose an angel today and give a child a Christmas to remember.",
   "For ten years, this community has shown up for its children. This Christmas, we’re asking you to help us do it again.",
   "These angels are our neighbors’ children, right here in our community. Click an ornament to meet one and find the perfect way to bless them.",
-  "You don’t have to do everything, just one thing for one child. Choose an angel, shop their wish list, and watch a small gift become a big memory.",
+  "Sponsor an angel and you provide that child’s Christmas. Shop their wish list, with at least 3–4 gifts, and watch a small gift become a big memory.",
   "Little faces will light up on Christmas morning, and it all begins with someone like you. Pick an ornament and start a child’s story of joy.",
 ];
 

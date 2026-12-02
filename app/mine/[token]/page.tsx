@@ -7,7 +7,7 @@ import MineActions from "@/components/MineActions";
 import SponsorSizes from "@/components/SponsorSizes";
 import SponsorChecklist from "@/components/SponsorChecklist";
 import { sponsorInstructions } from "@/lib/sponsorMail";
-import { toPublic, pad } from "@/lib/child";
+import { toPublic, pad, sponsorChildName } from "@/lib/child";
 import { DRIVE, daysUntil, giftDropOff } from "@/lib/drive";
 import { STATUS_LABEL, STATUS_ORDER } from "@/lib/types";
 
@@ -41,7 +41,7 @@ export default async function Mine({ params, searchParams }: { params: { token: 
       {mine.length > 0 && (
         <section className="panel" aria-labelledby="gift-drop-off" style={{ marginBottom: 16 }}>
           <h3 id="gift-drop-off">Gift Drop-Off</h3>
-          <p style={{ whiteSpace: "pre-line" }}>{giftDropOff()}</p><p style={{marginTop:8}}>Giveaway: {DRIVE.giveawayLabel}. Return all gifts unwrapped, labelled with the angel code. If your plans change, <a href="mailto:paradigmgiftdrive@gmail.com">contact the organizer</a>.</p>
+          <p style={{ whiteSpace: "pre-line" }}>{giftDropOff()}</p><p style={{marginTop:8}}>Giveaway: {DRIVE.giveawayLabel}. Return all gifts unwrapped, labelled with the angel code. Sponsoring means you’re providing this child’s Christmas, so please buy a minimum of 3–4 gifts (more is wonderful). If your plans change, <a href="mailto:paradigmgiftdrive@gmail.com">contact the organizer</a>.</p>
         </section>
       )}
       {mine.length === 0 ? (
@@ -55,12 +55,12 @@ export default async function Mine({ params, searchParams }: { params: { token: 
               <div key={c.id} className="orn">
                 <Ornament id={c.id} name="★" photo={false} />
                 <div className="no" style={{ textAlign: "center" }}>Angel · <span className={`pill ${row.status}`}>{STATUS_LABEL[row.status]}</span></div>
-                <h3 className="numeric-text">{c.firstName}<span>{[c.age == null ? "Age not stated" : `${c.age} years old`, c.gender].filter(Boolean).join(" · ")}</span></h3>
+                <h3 className="numeric-text">{sponsorChildName(row) ? `${sponsorChildName(row)} · ${c.code}` : c.firstName}<span>{[c.age == null ? "Age not stated" : `${c.age} years old`, c.gender].filter(Boolean).join(" · ")}</span></h3>
                 <div style={{ display: "flex", gap: 4 }} aria-hidden="true">
                   {STATUS_ORDER.slice(1).map((s, i) => <i key={s} style={{ flex: 1, height: 6, borderRadius: 99, background: i < idx ? "var(--pine)" : "var(--line)" }} />)}
                 </div>
                 <SponsorSizes child={c} />
-                <SponsorChecklist token={params.token} items={gifts.filter(g=>g.child_id===c.id&&g.active)} editable={row.status==="claimed"||row.status==="purchased"} code={c.code} instructions={sponsorInstructions(c)}/>
+                <SponsorChecklist token={params.token} items={gifts.filter(g=>g.child_id===c.id&&g.active)} editable={row.status==="claimed"||row.status==="purchased"} code={c.code} instructions={sponsorInstructions(c,sponsorChildName(row))}/>
                 {c.siblings.some(s=>s.available) && (
                   <div className="muted" style={{ fontSize: ".84rem", textAlign: "center" }}>
                     Available siblings: {c.siblings.filter(s=>s.available).map(s=><form key={s.id} action={`/mine/${params.token}/resume`} method="post" style={{display:"inline-block",margin:4}}><input type="hidden" name="angel" value={s.firstName}/><button className="btn ghost sm">{s.firstName}</button></form>)}

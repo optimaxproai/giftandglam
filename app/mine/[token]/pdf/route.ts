@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getSponsorStore } from "@/lib/review-sponsorship";
-import { toPublic } from "@/lib/child";
+import { toPublic, sponsorChildName } from "@/lib/child";
 import { buildGiftPdf } from "@/lib/giftPdf";
 
 export const dynamic = "force-dynamic";
@@ -16,7 +16,7 @@ export async function GET(req: Request, { params }: { params: { token: string } 
   const all = await store.list();
   const row = all.find((c) => c.sponsor_id === sponsor.id && c.angel_code === code);
   if (!row) return new NextResponse("Not found", { status: 404 });
-  const bytes = await buildGiftPdf(toPublic(row, all));
+  const bytes = await buildGiftPdf(toPublic(row, all), sponsorChildName(row));
   const name = `Gift-and-Glam-${row.angel_code}.pdf`;
   return new NextResponse(Buffer.from(bytes), {
     headers: {
