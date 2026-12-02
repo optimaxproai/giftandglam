@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { DRIVE } from "@/lib/drive";
 import { demoMode } from "@/lib/demo";
 import { reviewMode } from "@/lib/mode";
+import Countdown from "@/components/Countdown";
 
 /** Deterministic flakes (no randomness, so server and client markup match). */
 export function Snow() {
@@ -72,6 +73,7 @@ export function SiteShell({ children, hero, admin = false }: { children: ReactNo
                 <small>{admin ? "Organizer console" : DRIVE.name}</small>
               </span>
             </Link>
+            {!admin && <Countdown />}
             <div className="nav-links">
               {admin ? (
                 <>
