@@ -114,5 +114,14 @@ export function SiteShell({ children, hero, admin = false }: { children: ReactNo
 }
 
 export function Footer() {
-  return <p className="foot">A community project built with OptiMaxProAI. Every gift is returned unwrapped by {DRIVE.returnByLabel}.</p>;
+  return (
+    <>
+      <p className="foot">A community project built with OptiMaxProAI. Every gift is returned unwrapped by {DRIVE.returnByLabel}.</p>
+      <nav className="foot-links" aria-label="Legal and contact">
+        <Link href="/privacy">Privacy Policy</Link>
+        <Link href="/terms">Terms of Use</Link>
+        <a href="mailto:paradigmgiftdrive@gmail.com">Contact the organizers</a>
+      </nav>
+    </>
+  );
 }
