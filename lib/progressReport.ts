@@ -1,14 +1,15 @@
 import type { ChildRow } from "./types";
 import type { GiftItem } from "./giftItems";
-import { onTree } from "./child";
+import { onTree, sponsorChildName } from "./child";
 import { DRIVE, daysUntil } from "./drive";
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const nm = (c: ChildRow) => { const n = sponsorChildName(c); return n ? ` ${n}` : ""; };
 const who = (c: ChildRow) => [c.age == null ? "" : `${c.age} yrs`, c.gender || ""].filter(Boolean).join(" · ");
 const day = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/New_York" });
 
 /**
- * The every-3-days progress report for the organizers. Angel codes only: no child names, family or hardship details.
+ * The every-3-days progress report for the organizers. Adopted angels show the child's first name; angels still waiting are codes only.
  * Sponsor names and emails are included so a quiet sponsor can be nudged.
  */
 export function progressReport(opts: { all: ChildRow[]; items: GiftItem[]; now?: Date; days?: number }) {
@@ -41,15 +42,15 @@ export function progressReport(opts: { all: ChildRow[]; items: GiftItem[]; now?:
     `GIFTS: ${bought} of ${active.length} items marked purchased · ${received} received at drop-off`,
     "",
     `NEW IN THE LAST ${days} DAYS (${fresh.length})`,
-    ...(fresh.length ? fresh.map((c) => `• ${c.angel_code} (${who(c)}) · ${c.claimed_at ? day(c.claimed_at) : ""} · ${sp(c)}`) : ["• No new adoptions."]),
+    ...(fresh.length ? fresh.map((c) => `• ${c.angel_code}${nm(c)} (${who(c)}) · ${c.claimed_at ? day(c.claimed_at) : ""} · ${sp(c)}`) : ["• No new adoptions."]),
     "",
     `ADOPTED BUT NOTHING MARKED PURCHASED YET (${quiet.length})`,
-    ...(quiet.length ? quiet.map((c) => `• ${c.angel_code} · adopted ${c.claimed_at ? day(c.claimed_at) : ""} · ${sp(c)}`) : ["• None. Everyone has started."]),
+    ...(quiet.length ? quiet.map((c) => `• ${c.angel_code}${nm(c)} · adopted ${c.claimed_at ? day(c.claimed_at) : ""} · ${sp(c)}`) : ["• None. Everyone has started."]),
     "",
     `STILL WAITING FOR A SPONSOR (${waiting.length})`,
     waiting.length ? waiting.map((c) => `${c.angel_code} (${who(c)})`).join(", ") : "All angels have a sponsor!",
     "",
-    `Names, wish lists and family details are in the organizer dashboard.`,
+    `Wish lists and family details are in the organizer dashboard.`,
   ].join("\n");
 
   const GREEN = "#14573a", RED = "#b01c3a", GOLD = "#e6b440";
@@ -62,14 +63,15 @@ export function progressReport(opts: { all: ChildRow[]; items: GiftItem[]; now?:
 <td width="50%" style="padding:0 6px 0 0"><div style="background:#fff;border:1px solid #ecd9a8;border-radius:12px;padding:12px;text-align:center"><div style="font:700 30px Georgia,serif;color:${GREEN}">${adopted}<span style="font-size:16px;color:#5b6762"> / ${kids.length}</span></div><div style="font-size:13px">angels adopted (${pct}%)</div></div></td>
 <td width="50%" style="padding:0 0 0 6px"><div style="background:#fff;border:1px solid #ecd9a8;border-radius:12px;padding:12px;text-align:center"><div style="font:700 30px Georgia,serif;color:${RED}">${waiting.length}</div><div style="font-size:13px">still need a sponsor</div></div></td></tr></table>
 <p style="margin:12px 0 0;text-align:center"><b>${bought}</b> of ${active.length} gift items marked purchased · <b>${received}</b> received</p>
-${h(`New in the last ${days} days (${fresh.length})`)}${list(fresh.map((c) => `<b>${esc(c.angel_code || "")}</b> (${esc(who(c))}) · ${c.claimed_at ? day(c.claimed_at) : ""}<br><span style="color:#5b6762">${esc(sp(c))}</span>`), "No new adoptions.")}
-${h(`Adopted, nothing marked purchased yet (${quiet.length})`)}${list(quiet.map((c) => `<b>${esc(c.angel_code || "")}</b> · adopted ${c.claimed_at ? day(c.claimed_at) : ""}<br><span style="color:#5b6762">${esc(sp(c))}</span>`), "None. Everyone has started.")}
+${h(`New in the last ${days} days (${fresh.length})`)}${list(fresh.map((c) => `<b>${esc(c.angel_code || "")}${esc(nm(c))}</b> (${esc(who(c))}) · ${c.claimed_at ? day(c.claimed_at) : ""}<br><span style="color:#5b6762">${esc(sp(c))}</span>`), "No new adoptions.")}
+${h(`Adopted, nothing marked purchased yet (${quiet.length})`)}${list(quiet.map((c) => `<b>${esc(c.angel_code || "")}${esc(nm(c))}</b> · adopted ${c.claimed_at ? day(c.claimed_at) : ""}<br><span style="color:#5b6762">${esc(sp(c))}</span>`), "None. Everyone has started.")}
 ${h(`Still waiting for a sponsor (${waiting.length})`)}<p style="margin:6px 0 0">${waiting.length ? waiting.map((c) => `<b>${esc(c.angel_code || "")}</b> <span style="color:#5b6762">(${esc(who(c))})</span>`).join(" · ") : "All angels have a sponsor!"}</p>
-<p style="margin:18px 0 0;font-size:13px;color:#5b6762">Names, wish lists and family details are in the organizer dashboard.</p>
+<p style="margin:18px 0 0;font-size:13px;color:#5b6762">Wish lists and family details are in the organizer dashboard.</p>
 </td></tr></table></td></tr></table></body></html>`;
   return { subject, text, html };
 }
 
-/** The report runs through Dec 11, 2026 (end of day Eastern) and then stops by itself. */
-export const REPORT_ENDS = new Date("2026-12-12T05:00:00Z");
-export const reportActive = (now = new Date()) => now.getTime() < REPORT_ENDS.getTime();
+/** The report runs Dec 1 - Dec 11, 2027 (Eastern). Skipped in 2026 and every other time. Update both dates each year. */
+export const REPORT_STARTS = new Date("2027-12-01T05:00:00Z");
+export const REPORT_ENDS = new Date("2027-12-12T05:00:00Z");
+export const reportActive = (now = new Date()) => now.getTime() >= REPORT_STARTS.getTime() && now.getTime() < REPORT_ENDS.getTime();

@@ -19,7 +19,7 @@ function authorized(req: Request) {
 export async function GET(req: Request) {
   if (!process.env.CRON_SECRET) return NextResponse.json({ error: "Not configured." }, { status: 503 });
   if (!authorized(req)) return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
-  if (!reportActive()) return NextResponse.json({ ok: true, skipped: "The report ended after Dec 11." });
+  if (!reportActive()) return NextResponse.json({ ok: true, skipped: "Outside the report window (Dec 1-11, 2027)." });
   try {
     const store = (await getCampaign()).store;
     const all = await store.list();

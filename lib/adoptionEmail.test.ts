@@ -11,10 +11,10 @@ describe("adoption email", () => {
     expect(html).toContain("Hi Pat,");
     expect(html).toContain("G26-001");
     expect(html).toContain("4960 Redan Road");
-    expect(html).toContain("9:00 AM – 7:00 PM");
+    expect(html).toContain("M–S 9:00 AM – 7:00 PM");
     expect(html).toContain("December 8th (12/8/26)");
     expect(html).toContain("https://example.test/mine/abc");
-    expect(giftDropOff()).toContain("9:00 AM – 7:00 PM");
+    expect(giftDropOff()).toContain("M–S 9:00 AM – 7:00 PM");
     expect(onlineOrderNote()).toContain("estimated arrival");
   });
   it("escapes angle brackets in names", () => {

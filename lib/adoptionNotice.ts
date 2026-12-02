@@ -1,5 +1,5 @@
 import type { ChildRow } from "./types";
-import { onTree } from "./child";
+import { onTree, sponsorChildName } from "./child";
 
 /** Organizers who are emailed every time an angel is adopted. Override with ANGEL_NOTIFY_EMAILS (comma separated). */
 export const DEFAULT_NOTIFY = ["paradigmgiftdrive@gmail.com", "Mymynailsandbeauty@gmail.com"];
@@ -9,8 +9,8 @@ export function notifyRecipients(env = process.env.ANGEL_NOTIFY_EMAILS): string[
 }
 
 /**
- * The organizers' "an angel was adopted" email. Deliberately carries the angel code, age and gender only:
- * no child name, family or hardship details. Sponsor contact details are included so organizers can follow up.
+ * The organizers' "an angel was adopted" email: angel code, the child's first name (organizers only),
+ * age, gender and the sponsor's contact details so they can follow up. No family or hardship details.
  */
 export function adoptionNotice(opts: { row: ChildRow; all: ChildRow[]; sponsor: { name: string; email: string; phone: string | null }; pledgedGiftCards: boolean }) {
   const { row, all, sponsor } = opts;
@@ -18,10 +18,12 @@ export function adoptionNotice(opts: { row: ChildRow; all: ChildRow[]; sponsor: 
   const onTreeKids = all.filter(onTree);
   const remaining = onTreeKids.filter((c) => c.id !== row.id && c.status === "available").length;
   const adopted = onTreeKids.length - remaining;
+  const childName = sponsorChildName(row);
   const who = [row.age == null ? "" : `${row.age} years old`, row.gender || ""].filter(Boolean).join(" · ");
   const name = sponsor.name === "Anonymous sponsor" ? "(no name given)" : sponsor.name;
   const lines = [
     `Angel ${code} was just adopted.`,
+    childName && `Child: ${childName}`,
     who && `Angel: ${who}`,
     "",
     `Sponsor: ${name}`,
@@ -31,7 +33,7 @@ export function adoptionNotice(opts: { row: ChildRow; all: ChildRow[]; sponsor: 
     "",
     `Progress: ${adopted} of ${onTreeKids.length} angels adopted · ${remaining} still need a sponsor.`,
     "",
-    "Details and the child's name are in the organizer dashboard.",
+    "Wish list and family details are in the organizer dashboard.",
   ].filter((l, i, a) => l !== "" || (a[i - 1] !== "" && i > 0));
-  return { subject: `Angel ${code} adopted (${adopted} of ${onTreeKids.length})`, text: lines.join("\n") };
+  return { subject: `Angel ${code}${childName ? ` (${childName})` : ""} adopted (${adopted} of ${onTreeKids.length})`, text: lines.join("\n") };
 }

@@ -19,16 +19,20 @@ describe("progress report", () => {
     expect(r.text).toContain("1 of 3 items marked purchased");
     expect(r.html).toContain("Gift &amp; Glam progress report");
   });
-  it("never includes a child's name", () => {
-    expect(r.text + r.html).not.toMatch(/Privatefirst|Lastname/);
+  it("names adopted angels by first name only, never last name", () => {
+    expect(r.text).toContain("G26-001 Privatefirst");
+    expect(r.text + r.html).not.toMatch(/Lastname/);
   });
 });
 
-describe("report end date", () => {
-  it("runs through Dec 11 Eastern and stops after", () => {
-    expect(reportActive(new Date("2026-12-10T14:00:00Z"))).toBe(true);
-    expect(reportActive(new Date("2026-12-12T04:59:00Z"))).toBe(true);
-    expect(reportActive(new Date("2026-12-12T05:01:00Z"))).toBe(false);
-    expect(reportActive(new Date("2026-12-13T14:00:00Z"))).toBe(false);
+describe("report window", () => {
+  it("is skipped in 2026 and runs Dec 1-11, 2027", () => {
+    expect(reportActive(new Date("2026-12-04T14:00:00Z"))).toBe(false);
+    expect(reportActive(new Date("2026-12-10T14:00:00Z"))).toBe(false);
+    expect(reportActive(new Date("2027-11-30T14:00:00Z"))).toBe(false);
+    expect(reportActive(new Date("2027-12-01T14:00:00Z"))).toBe(true);
+    expect(reportActive(new Date("2027-12-10T14:00:00Z"))).toBe(true);
+    expect(reportActive(new Date("2027-12-12T04:59:00Z"))).toBe(true);
+    expect(reportActive(new Date("2027-12-12T05:01:00Z"))).toBe(false);
   });
 });

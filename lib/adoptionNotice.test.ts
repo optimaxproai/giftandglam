@@ -10,14 +10,14 @@ describe("organizer adoption notice", () => {
     expect(DEFAULT_NOTIFY.map((e) => e.toLowerCase())).toEqual(["paradigmgiftdrive@gmail.com", "mymynailsandbeauty@gmail.com"]);
     expect(notifyRecipients("a@b.co, nonsense")).toEqual(["a@b.co"]);
   });
-  it("has the code, sponsor and progress, and never the child's name", () => {
+  it("has the code, child's first name, sponsor and progress", () => {
     const all = [kid("1", "claimed"), kid("2", "available"), kid("3", "available")];
     const n = adoptionNotice({ row: all[0], all, sponsor: { name: "Pat Tester", email: "pat@example.invalid", phone: null }, pledgedGiftCards: true });
-    expect(n.subject).toBe("Angel G26-01 adopted (1 of 3)");
+    expect(n.subject).toBe("Angel G26-01 (Privatefirst) adopted (1 of 3)");
+    expect(n.text).toContain("Child: Privatefirst");
     expect(n.text).toContain("Pat Tester");
     expect(n.text).toContain("pat@example.invalid");
     expect(n.text).toContain("2 still need a sponsor");
     expect(n.text).toContain("gift cards");
-    expect(n.text).not.toContain("Privatefirst");
   });
 });
