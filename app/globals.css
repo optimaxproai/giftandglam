@@ -377,11 +377,10 @@ tr.notes-row textarea { display: block; width: 100%; max-width: 100%; min-width:
 /* Home page sidebar (left column) */
 .campaign-intro { margin: 14px 0 16px; }
 .campaign-intro p { color: #e3f1ea; font-size: .95rem; line-height: 1.55; margin: 0 0 12px; }
-.campaign-info { background: #ffffff12; border-left: 3px solid var(--gold); border-radius: 4px 12px 12px 4px; padding: 14px 16px; margin: 0 0 16px; color: #fff; }
-.campaign-info > p { margin: 0 0 10px; font-size: .92rem; line-height: 1.5; }
-.campaign-info dl { margin: 0; display: grid; gap: 9px; }
-.campaign-info dt { color: var(--gold); font-size: .68rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
-.campaign-info dd { margin: 1px 0 0; font-size: .92rem; line-height: 1.4; }
+.campaign-info { background: #ffffff12; border-left: 3px solid var(--gold); border-radius: 4px 10px 10px 4px; padding: 9px 12px; margin: 0 0 14px; color: #fff; }
+.campaign-info > p { margin: 0 0 6px; font-size: .84rem; line-height: 1.4; }
+.campaign-info .info-fact { margin: 3px 0 0; font-size: .84rem; line-height: 1.35; }
+.campaign-info .info-fact b { color: var(--gold); font-size: .64rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; margin-right: 6px; white-space: nowrap; }
 .campaign-ways { margin-top: 16px; border: 1px solid #e6b44055; border-radius: 14px; background: #0f4631; padding: 14px 16px; }
 .campaign-ways h2 { font-family: var(--font-body); font-size: .72rem; letter-spacing: .16em; text-transform: uppercase; color: var(--gold); margin: 0 0 6px; font-weight: 800; }
 .campaign-ways ul { list-style: none; margin: 0 0 14px; padding: 0; }
@@ -391,3 +390,12 @@ tr.notes-row textarea { display: block; width: 100%; max-width: 100%; min-width:
 .campaign-ways li b { display: block; font-size: .98rem; color: #fff; }
 .campaign-ways li span:not(.way-icon) { display: block; font-size: .84rem; color: #d3eadf; line-height: 1.4; }
 .campaign-ways .campaign-donate { display: flex; width: 100%; max-width: none; justify-content: center; margin: 0; }
+
+/* Terms of Use and Privacy Policy */
+.legal { max-width: 860px; margin: 20px auto; }
+.legal h1 { color: var(--pine); font-size: clamp(1.9rem, 4vw, 2.5rem); }
+.legal h2 { font-family: var(--font-serif); color: var(--pine); font-size: 1.15rem; margin: 20px 0 4px; }
+.legal p, .legal li { line-height: 1.6; }
+.legal ul { margin: 6px 0 6px 20px; padding: 0; }
+.legal li { margin: 3px 0; }
+.foot-links { display: flex; gap: 18px; justify-content: center; flex-wrap: wrap; margin: 6px 0 0; font-size: .86rem; }
