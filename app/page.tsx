@@ -6,6 +6,7 @@ import { campaignImpact, type CampaignImpact as Totals } from "@/lib/campaignImp
 import { sponsorSession } from "@/lib/sponsor-session";
 import CampaignImpact from "@/components/CampaignImpact";
 import ShareCampaign from "@/components/ShareCampaign";
+import { giftDropOff } from "@/lib/drive";
 
 export const dynamic = "force-dynamic";
 export const fetchCache = "force-no-store";
@@ -29,7 +30,7 @@ export default async function Home({searchParams}: {searchParams?: {angel?: stri
     if (stats.status === "fulfilled") totals = stats.value;
     hasSponsorSession = session.status === "fulfilled" && !!session.value;
   } catch { failed = true; }
-  return <SiteShell hero={<InteractiveTree key={searchParams?.angel || "tree"} kids={kids} failed={failed} totals={totals} initialCode={searchParams?.angel} hasSponsorSession={hasSponsorSession}/> }>
+  return <SiteShell hero={<InteractiveTree key={searchParams?.angel || "tree"} kids={kids} failed={failed} totals={totals} initialCode={searchParams?.angel} hasSponsorSession={hasSponsorSession} dropOff={giftDropOff()}/> }>
     <p className="campaign-thanks">Thank you for helping make Christmas brighter for a child!</p>
     {totals && <CampaignImpact totals={totals}/>}
     <ShareCampaign/>
