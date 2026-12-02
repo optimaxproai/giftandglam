@@ -3,7 +3,7 @@ import { Inter, Playfair_Display, Mountains_of_Christmas } from "next/font/googl
 import "./globals.css";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
-const playfair = Playfair_Display({ subsets: ["latin"], variable: "--font-playfair", display: "swap" });
+const playfair = Playfair_Display({ subsets: ["latin"], style: ["normal", "italic"], variable: "--font-playfair", display: "swap" });
 const christmas = Mountains_of_Christmas({ subsets: ["latin"], weight: ["400", "700"], variable: "--font-christmas", display: "swap" });
 
 export const metadata: Metadata = {
