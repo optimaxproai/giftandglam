@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { progressReport } from "./progressReport";
+import { progressReport, reportActive } from "./progressReport";
 import type { ChildRow } from "./types";
 import type { GiftItem } from "./giftItems";
 
@@ -21,5 +21,14 @@ describe("progress report", () => {
   });
   it("never includes a child's name", () => {
     expect(r.text + r.html).not.toMatch(/Privatefirst|Lastname/);
+  });
+});
+
+describe("report end date", () => {
+  it("runs through Dec 11 Eastern and stops after", () => {
+    expect(reportActive(new Date("2026-12-10T14:00:00Z"))).toBe(true);
+    expect(reportActive(new Date("2026-12-12T04:59:00Z"))).toBe(true);
+    expect(reportActive(new Date("2026-12-12T05:01:00Z"))).toBe(false);
+    expect(reportActive(new Date("2026-12-13T14:00:00Z"))).toBe(false);
   });
 });

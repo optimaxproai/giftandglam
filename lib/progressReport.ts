@@ -69,3 +69,7 @@ ${h(`Still waiting for a sponsor (${waiting.length})`)}<p style="margin:6px 0 0"
 </td></tr></table></td></tr></table></body></html>`;
   return { subject, text, html };
 }
+
+/** The report runs through Dec 11, 2026 (end of day Eastern) and then stops by itself. */
+export const REPORT_ENDS = new Date("2026-12-12T05:00:00Z");
+export const reportActive = (now = new Date()) => now.getTime() < REPORT_ENDS.getTime();
