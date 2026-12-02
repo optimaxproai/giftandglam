@@ -5,6 +5,7 @@ import { getCampaign } from "@/lib/campaign";
 import { DRIVE, daysUntil } from "@/lib/drive";
 import { STATUS_LABEL, STATUS_ORDER } from "@/lib/types";
 import { giftCounts } from "@/lib/giftItems";
+import AdminSearch from "@/components/admin/AdminSearch";
 import CampaignImpact from "@/components/CampaignImpact";
 import {campaignImpact} from "@/lib/campaignImpact";
 
@@ -36,6 +37,7 @@ export default async function AdminHome() {
         <h2>Drive overview</h2>
         <div className="acts"><Link href="/admin/households/new" className="btn">+ Add a family</Link><Link href="/admin/households" className="btn ghost">Families</Link><Link href="/admin/children?view=gift" className="btn ghost">By Gift</Link></div>
       </div>
+      <AdminSearch />
       {!s.settings.maxAgeConfirmed && <div className="banner-warn">The season age limit starts at {s.settings.maxAge} and has not been confirmed. <Link href="/admin/households">Confirm it on the Families page</Link> before deciding anyone.</div>}
       <div className="kpis overview-kpis">
         <Link className="kpi" href="/admin/households?state=review"><small>Families to review</small><b>{s.households.review}</b><span>{s.households.waiting} waiting on a family</span></Link>

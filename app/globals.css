@@ -466,3 +466,32 @@ tr.notes-row textarea { display: block; width: 100%; max-width: 100%; min-width:
   /* The bag label always starts on its own sheet of paper, never squeezed under the list. */
   .gift-bag-label { break-before: page; page-break-before: always; margin: 1in auto 0; }
 }
+
+/* ---- Organizer overview search ---- */
+.asearch { position: relative; margin: 0 0 16px; }
+.asearch-bar { display: flex; align-items: center; gap: 10px; background: #fff; border: 2px solid var(--line); border-radius: 16px; padding: 10px 14px; box-shadow: 0 2px 8px #0001; color: var(--muted); }
+.asearch-bar:focus-within { border-color: var(--pine); box-shadow: 0 0 0 4px #14573a22; }
+.asearch-bar input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font: inherit; font-size: 1.05rem; color: var(--ink); }
+.asearch-kbd { border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 6px; padding: 0 7px; font-size: .78rem; background: #f7faf8; }
+.asearch-x { border: 0; background: #e8efeb; border-radius: 99px; width: 26px; height: 26px; cursor: pointer; }
+.asearch-panel { position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 30; background: #fff; border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 18px 40px #0003; overflow: hidden; }
+.asearch-tabs { display: flex; gap: 6px; flex-wrap: wrap; padding: 10px 12px; border-bottom: 1px solid var(--line); background: #fafcfb; }
+.asearch-tabs button { border: 0; background: transparent; border-radius: 99px; padding: 4px 12px; font: inherit; font-size: .84rem; font-weight: 700; color: var(--muted); cursor: pointer; }
+.asearch-tabs button.on { background: var(--pine); color: #fff; }
+.asearch-tabs em { font-style: normal; opacity: .75; margin-left: 4px; font-weight: 600; }
+.asearch-res { max-height: min(430px, 60vh); overflow: auto; }
+.asearch-grp { padding: 8px 16px 2px; font-size: .7rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--cran); }
+.asearch-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 16px; border: 0; background: transparent; text-align: left; font: inherit; color: var(--ink); cursor: pointer; }
+.asearch-row.sel { background: #eef5f1; }
+.asearch-ic { flex: none; width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; background: #e8f1ec; }
+.asearch-ic.k-family { background: #fde8ee; } .asearch-ic.k-sponsor { background: #fff1cc; } .asearch-ic.k-donation { background: #e4f0ff; } .asearch-ic.k-page { background: #ece8ff; }
+.asearch-tx { flex: 1; min-width: 0; } .asearch-tx b, .asearch-tx small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .asearch-tx small { color: var(--muted); }
+.asearch mark { background: #ffe9a6; border-radius: 3px; padding: 0 1px; }
+.asearch-pill { flex: none; font-size: .72rem; font-weight: 800; border-radius: 99px; padding: 2px 10px; background: #e8efeb; color: var(--pine); }
+.asearch-pill.warn { background: #fde8ee; color: var(--cran); } .asearch-pill.gold { background: #fff1cc; color: #7a5b00; }
+.asearch-go { flex: none; color: var(--muted); }
+.asearch-empty { padding: 24px 16px; text-align: center; color: var(--muted); }
+.asearch-foot { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; padding: 8px 16px; border-top: 1px solid var(--line); background: #fafcfb; font-size: .78rem; color: var(--muted); }
+@media (max-width: 600px) { .asearch-go, .asearch-foot span:first-child { display: none; } }
+@media print { .asearch { display: none; } }
+.asearch-bar input::-webkit-search-cancel-button, .asearch-bar input::-webkit-search-decoration { -webkit-appearance: none; appearance: none; display: none; }
