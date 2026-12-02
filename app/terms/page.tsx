@@ -11,7 +11,8 @@ export default function Terms() {
 
       <h2>Sponsoring an angel</h2>
       <ul>
-        <li>Choosing an angel is a good-faith commitment to provide gifts for that child.</li>
+        <li>Choosing an angel is a good-faith commitment to provide that child’s Christmas: a minimum of 3–4 gifts from their list, and more if you’d like.</li>
+        <li>If you would rather not sponsor a child, you may instead donate at least 3 new, unwrapped toys to the drop-off location.</li>
         <li>Return gifts <b>new and unwrapped</b> to the drop-off location by <b>{DRIVE.returnByLong}</b>, labeled with the angel code.</li>
         <li>If you cannot complete a sponsorship, tell the organizers promptly so another sponsor can help. The organizers may reassign an angel if gifts are not returned in time.</li>
       </ul>

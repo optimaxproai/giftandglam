@@ -57,3 +57,11 @@ export function lines(t: string): string[] {
 export function money(n: number): string {
   return "$" + n.toLocaleString();
 }
+
+/**
+ * The child's FIRST NAME, for the sponsor who adopted that child only (their private My Angels page,
+ * their adoption email and their gift-list PDF). Never use this on the public tree or in toPublic.
+ */
+export function sponsorChildName(c: Pick<ChildRow, "first_name">): string {
+  return (c.first_name || "").trim().split(/\s+/)[0] || "";
+}

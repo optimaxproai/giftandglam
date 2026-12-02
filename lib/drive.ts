@@ -8,8 +8,12 @@ export const DRIVE = {
   returnByLong: "December 10th",
   giveawayLong: "December 12th",
   dropOffInline: "Oh MyMy Nail & Beauty Bar, 4960 Redan Road, Stone Mountain, GA 404-228-0650",
-  dropOffPending: "The organizers will email the drop-off location and hours.",
-  giftSuggestion: "If you’re able, please choose three gifts. Aim for one need, one wish, and one more item from the list.",
+  dropOffHours: "9:00 AM – 7:00 PM",
+  shipByLabel: "Dec 8",
+  shipByLong: "December 8th",
+  dropOffPending: "Oh MyMy Nail & Beauty Bar\n4960 Redan Road, Stone Mountain, GA\n404-228-0650\nHours: 9:00 AM – 7:00 PM",
+  giftSuggestion: "Sponsoring an angel means you’re providing that child’s Christmas. Buy as much as you’d like, with a minimum of 3–4 gifts from their list: their needs first, then their wishes.",
+  toyDonation: "Not sponsoring a child? You can still help: please donate at least 3 new, unwrapped toys.",
   goal: 60,
 };
 
@@ -27,3 +31,7 @@ export function giftDropOff() {
 export function daysUntil(d: Date, now = new Date()): number {
   return Math.ceil((d.getTime() - now.getTime()) / 864e5);
 }
+
+/** Online-order rule: a package must be ESTIMATED to arrive by shipByLong, otherwise the donor drops the gift off. */
+export const onlineOrderNote = () =>
+  `Shopping online? You can ship gifts straight to the salon, but only if the estimated arrival is ${DRIVE.shipByLong} (12/8/26) or earlier. If it will arrive later, please drop the gift off yourself by ${DRIVE.returnByLong}.`;
