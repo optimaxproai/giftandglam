@@ -8,6 +8,7 @@ import { sendSponsorMail, sponsorInstructions, sponsorLink } from "@/lib/sponsor
 import { toPublic, sponsorChildName } from "@/lib/child";
 import {demoMode} from "@/lib/demo";
 import {adoptionMail} from "@/lib/adoptionMail";
+import {adoptionNotice,notifyRecipients} from "@/lib/adoptionNotice";
 import {campaignShareText} from "@/lib/campaignShare";
 
 export const dynamic = "force-dynamic";
@@ -54,6 +55,11 @@ export async function POST(req: Request) {
       const all=await store.list(),row=all.find(c=>c.id===b.childId),link=sponsorLink(token);
       if(row&&link){const m=adoptionMail({sponsorName:contact.name,row,all,link});emailStatus=await sendSponsorMail(contact.email,m.subject,m.text,m.html);}
     } catch { /* claim already succeeded; never turn an email failure into a failed claim */ }
+    // Tell the organizers every time an angel is adopted. Never blocks or fails the adoption.
+    try {
+      const all=await store.list(),row=all.find(c=>c.id===b.childId);
+      if(row){const n=adoptionNotice({row,all,sponsor:{name:contact.name,email:contact.email,phone:contact.phone??null},pledgedGiftCards:!!b.gift});await sendSponsorMail(notifyRecipients(),n.subject,n.text);}
+    } catch { /* organizer notice is best effort */ }
     return NextResponse.json({ ok: true, token, emailStatus });
   } catch (e) {
     if (e instanceof CampaignError && e.code === "unavailable") {
