@@ -5,6 +5,7 @@ import { SiteShell } from "@/components/Festive";
 import { Ornament } from "@/components/Ornament";
 import MineActions from "@/components/MineActions";
 import SponsorSizes from "@/components/SponsorSizes";
+import MineAngels from "@/components/MineAngels";
 import SponsorChecklist from "@/components/SponsorChecklist";
 import { sponsorInstructions } from "@/lib/sponsorMail";
 import { toPublic, pad, sponsorChildName } from "@/lib/child";
@@ -47,19 +48,19 @@ export default async function Mine({ params, searchParams }: { params: { token: 
       {mine.length === 0 ? (
         <div className="empty"><h3>No angels yet</h3><p>When you adopt an angel it shows up here.</p></div>
       ) : (
-        <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fill,minmax(300px,1fr))" }}>
+        <MineAngels labels={mine.map((r) => sponsorChildName(r) || r.angel_code || "Angel")}>
           {mine.map((row) => {
             const c = toPublic(row, all);
             const idx = STATUS_ORDER.indexOf(row.status);
             return (
-              <div key={c.id} className="orn">
+              <div key={c.id} className="orn mine-card"><div className="mine-side">
                 <Ornament id={c.id} name="★" photo={false} />
                 <div className="no" style={{ textAlign: "center" }}>Angel · <span className={`pill ${row.status}`}>{STATUS_LABEL[row.status]}</span></div>
                 <h3 className="numeric-text">{sponsorChildName(row) ? `${sponsorChildName(row)} · ${c.code}` : c.firstName}<span>{[c.age == null ? "Age not stated" : `${c.age} years old`, c.gender].filter(Boolean).join(" · ")}</span></h3>
                 <div style={{ display: "flex", gap: 4 }} aria-hidden="true">
                   {STATUS_ORDER.slice(1).map((s, i) => <i key={s} style={{ flex: 1, height: 6, borderRadius: 99, background: i < idx ? "var(--pine)" : "var(--line)" }} />)}
                 </div>
-                <SponsorSizes child={c} />
+                <SponsorSizes child={c} /></div><div className="mine-main">
                 <SponsorChecklist token={params.token} items={gifts.filter(g=>g.child_id===c.id&&g.active)} editable={row.status==="claimed"||row.status==="purchased"} code={c.code} instructions={sponsorInstructions(c,sponsorChildName(row))}/>
                 {c.siblings.some(s=>s.available) && (
                   <div className="muted" style={{ fontSize: ".84rem", textAlign: "center" }}>
@@ -67,10 +68,11 @@ export default async function Mine({ params, searchParams }: { params: { token: 
                   </div>
                 )}
                 <div className="no-print"><MineActions token={params.token} childId={c.id} status={row.status} /></div>
+                </div>
               </div>
             );
           })}
-        </div>
+        </MineAngels>
       )}
     </SiteShell>
   );

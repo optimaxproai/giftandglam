@@ -7,7 +7,8 @@ import { rememberSponsor, sponsorSession } from "@/lib/sponsor-session";
 import { sendSponsorMail, sponsorInstructions, sponsorLink } from "@/lib/sponsorMail";
 import { toPublic, sponsorChildName } from "@/lib/child";
 import {demoMode} from "@/lib/demo";
-import {adoptionEmailHtml} from "@/lib/adoptionEmail";
+import {adoptionMail} from "@/lib/adoptionMail";
+import {adoptionNotice,notifyRecipients} from "@/lib/adoptionNotice";
 import {campaignShareText} from "@/lib/campaignShare";
 
 export const dynamic = "force-dynamic";
@@ -52,8 +53,13 @@ export async function POST(req: Request) {
     let emailStatus:"sent"|"unavailable"|"demo"=demoMode()?"demo":"unavailable";
     try {
       const all=await store.list(),row=all.find(c=>c.id===b.childId),link=sponsorLink(token);
-      if(row&&link){const c=toPublic(row,all);emailStatus=await sendSponsorMail(contact.email,`Gift & Glam: thank you for adopting ${c.code}`,`${contact.name === "Anonymous sponsor" ? "Hello," : `Hi ${contact.name.split(" ")[0]},`}\n\nThank you for making Christmas magical!\n\n${sponsorInstructions(c,sponsorChildName(row))}\n\nOpen your private My Angels checklist to mark purchased items and select Done shopping:\n${link}\n\nKeep this private link to yourself. Share only the public campaign message below.\n\n${campaignShareText()}`,adoptionEmailHtml({childName:sponsorChildName(row),firstName:contact.name==="Anonymous sponsor"?null:contact.name.split(" ")[0],c,link}));}
+      if(row&&link){const m=adoptionMail({sponsorName:contact.name,row,all,link});emailStatus=await sendSponsorMail(contact.email,m.subject,m.text,m.html);}
     } catch { /* claim already succeeded; never turn an email failure into a failed claim */ }
+    // Tell the organizers every time an angel is adopted. Never blocks or fails the adoption.
+    try {
+      const all=await store.list(),row=all.find(c=>c.id===b.childId);
+      if(row){const n=adoptionNotice({row,all,sponsor:{name:contact.name,email:contact.email,phone:contact.phone??null},pledgedGiftCards:!!b.gift});await sendSponsorMail(notifyRecipients(),n.subject,n.text);}
+    } catch { /* organizer notice is best effort */ }
     return NextResponse.json({ ok: true, token, emailStatus });
   } catch (e) {
     if (e instanceof CampaignError && e.code === "unavailable") {
