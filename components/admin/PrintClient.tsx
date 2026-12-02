@@ -6,7 +6,7 @@ import { DECISION_LABEL } from "@/lib/campaign/rules";
 import type { Decision } from "@/lib/types";
 import { CARDSTOCK, DEFAULT_CUSTOM_LAYOUT, STOCKS, customStock, defaultStock, paginate, stockById, type CustomLabelLayout, type LabelStockSetting, type Stock } from "@/lib/print";
 
-export type PrintItem = { id: string; code: string; family: string; gender: string; age: string; published: boolean; status: string; name: string; familyId: string; decision: Decision };
+export type PrintItem = { parent: string; first: string; id: string; code: string; family: string; gender: string; age: string; published: boolean; status: string; name: string; familyId: string; decision: Decision };
 const printable = (item: PrintItem) => item.decision === "approved" && !!item.code;
 
 const PAPER_SIZES = [
@@ -25,7 +25,7 @@ const DESIGNS: { id: Design; name: string; note: string }[] = [
 /** Twelve colors that look different on paper and in print. Families past twelve start over; the last name is always printed. */
 const FAMILY_COLORS = ["#b01c3a", "#14573a", "#7a3fa0", "#d9822b", "#1f6fb2", "#0e8a8a", "#c2185b", "#6b7d1a", "#8b4a2b", "#4d4d9f", "#b98500", "#455a64"];
 const DESIGN_KEY = "angel-label-design";
-const SAMPLE = { family: "Sample", code: "G26-000", meta: "Girl · 8" };
+const SAMPLE = { parent: "Sample, Pat", child: "Taylor" };
 
 function Thumb({ design }: { design: Design }) {
   return (
@@ -33,9 +33,9 @@ function Thumb({ design }: { design: Design }) {
       <div className={`lab d-${design}`} style={{ ["--f" as string]: FAMILY_COLORS[0], position: "relative", width: "2.6in", height: "1.3in" }}>
         <div className="lab-band" />
         <div className="lab-body">
-          <div className="n" style={{ fontSize: "21pt" }}>{SAMPLE.family}</div>
-          <div className="c" style={{ fontSize: "14pt" }}>{SAMPLE.code}</div>
-          <div className="m" style={{ fontSize: "8pt" }}>{SAMPLE.meta}</div>
+          <div className="n" style={{ fontSize: "16pt" }}>{SAMPLE.parent}</div>
+          <div className="c" style={{ fontSize: "21pt" }}>{SAMPLE.child}</div>
+          <div className="m" style={{ fontSize: "9pt" }}><span className="blank" /> of <span className="blank" /> bags</div>
         </div>
         <div className="lab-band" />
       </div>
@@ -255,9 +255,9 @@ export default function PrintClient({ items, savedStock }: { items: PrintItem[];
                 }}>
                   <div className="lab-band" aria-hidden="true" />
                   <div className="lab-body">
-                    <div className="n" style={{ fontSize: `${f.c * Math.min(1, 10 / Math.max((item.family || "").length, 6))}pt` }}>{item.family || "Family"}</div>
-                    <div className="c" style={{ fontSize: `${f.c * 0.66}pt` }}>{item.code}</div>
-                    <div className="m" style={{ fontSize: `${f.l}pt` }}>{[item.gender, item.age].filter(Boolean).join(" · ")}</div>
+                    <div className="n" style={{ fontSize: `${f.c * 0.7 * Math.min(1, 16 / Math.max((item.parent || item.family || "").length, 8))}pt` }}>{item.parent || item.family || "Family"}</div>
+                    <div className="c" style={{ fontSize: `${f.c * 0.95 * Math.min(1, 11 / Math.max((item.first || "").length, 6))}pt` }}>{item.first}</div>
+                    <div className="m" style={{ fontSize: `${f.l * 1.15}pt` }}><span className="blank" /> of <span className="blank" /> bags</div>
                   </div>
                   <div className="lab-band" aria-hidden="true" />
                 </div>

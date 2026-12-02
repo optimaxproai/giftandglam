@@ -110,3 +110,19 @@ export type LabelData = { code: string; family: string; gender: string; age: str
 export function labelData(c: { angel_code: string | null; gender: string | null; age: number | null; family?: { parent_name: string } | null }): LabelData {
   return { code: c.angel_code || "", family: lastName(c.family?.parent_name), gender: c.gender || "", age: c.age == null ? "" : String(c.age) };
 }
+
+/** "Last, First" for a parent or guardian, ignoring suffixes like Jr. A name already written "Last, First" is kept. */
+export function parentLastFirst(parent: string | null | undefined): string {
+  const raw = (parent || "").trim();
+  if (raw.includes(",")) return raw.split(",").map((p) => p.trim()).filter(Boolean).join(", ");
+  const parts = raw.split(/\s+/).filter(Boolean);
+  while (parts.length > 1 && SUFFIX.test(parts[parts.length - 1])) parts.pop();
+  if (parts.length < 2) return parts[0] || "";
+  const last = parts.pop() as string;
+  return `${last}, ${parts.join(" ")}`;
+}
+
+/** The two names on a handout label: the parent as "Last, First" and the child's first name. */
+export function labelNames(c: { first_name: string; family?: { parent_name: string } | null }): { parent: string; child: string } {
+  return { parent: parentLastFirst(c.family?.parent_name), child: (c.first_name || "").trim() };
+}

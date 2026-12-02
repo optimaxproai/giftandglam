@@ -97,6 +97,7 @@ export function SiteShell({ children, hero, admin = false }: { children: ReactNo
                 <>
                   <Link href="/">The tree</Link>
                   <Link href="/mine">My Angels</Link>
+                  <Link href="/donate" className="nav-donate">Donate</Link>
                   <Link href="/admin">Organizers</Link>
                 </>
               )}

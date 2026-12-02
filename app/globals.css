@@ -437,3 +437,9 @@ tr.notes-row textarea { display: block; width: 100%; max-width: 100%; min-width:
 @keyframes gbBow { 0%, 88%, 100% { transform: translateX(-50%) rotate(0); } 92% { transform: translateX(-50%) rotate(-2.5deg); } 96% { transform: translateX(-50%) rotate(2deg); } }
 @media (prefers-reduced-motion: reduce) { .gb-bow { animation: none; } .gb-msg { transition: none; transform: none; } }
 @media (max-width: 760px) { .gift-box { margin-top: 16px; } .gb-bow { width: 150px; } .gift-box { padding-top: 42px; } }
+
+/* Handout label: parent (last, first), child's first name in the festive font, bag count to fill in */
+.lab .c { font-family: var(--font-christmas), "Comic Sans MS", cursive; font-weight: 700; letter-spacing: .02em; line-height: 1.05; max-width: 100%; white-space: nowrap; }
+.lab .n { white-space: nowrap; }
+.lab .m .blank { display: inline-block; width: 1.5em; border-bottom: .09em solid currentColor; margin: 0 .15em; transform: translateY(.1em); }
+.nav-links a.nav-donate { color: var(--gold); font-weight: 800; }
