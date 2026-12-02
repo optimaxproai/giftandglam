@@ -8,7 +8,7 @@ export const DRIVE = {
   returnByLong: "December 10th",
   giveawayLong: "December 12th",
   dropOffInline: "Oh MyMy Nail & Beauty Bar, 4960 Redan Road, Stone Mountain, GA 404-228-0650",
-  dropOffPending: "The organizers will email the drop-off location and hours.",
+  dropOffPending: "Oh MyMy Nail & Beauty Bar\n4960 Redan Road, Stone Mountain, GA\n404-228-0650\nThe organizers will email the drop-off hours.",
   giftSuggestion: "If you’re able, please choose three gifts. Aim for one need, one wish, and one more item from the list.",
   goal: 60,
 };
