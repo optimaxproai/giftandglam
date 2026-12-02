@@ -443,3 +443,26 @@ tr.notes-row textarea { display: block; width: 100%; max-width: 100%; min-width:
 .lab .n { white-space: nowrap; }
 .lab .m .blank { display: inline-block; width: 1.5em; border-bottom: .09em solid currentColor; margin: 0 .15em; transform: translateY(.1em); }
 .nav-links a.nav-donate { color: var(--gold); font-weight: 800; }
+
+/* ---- My Angels: two columns for one angel, pager for several, label on its own page ---- */
+.mine-card { width: 100%; }
+.mine-slide { margin-top: 4px; }
+.mine-pager { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin: 0 0 22px; padding: 10px 14px; background: #fff; border: 1px solid var(--line); border-radius: 99px; }
+.mine-pager-count { font-weight: 700; color: var(--pine); }
+@media (min-width: 900px) {
+  .orn.mine-card { display: grid; grid-template-columns: minmax(260px, 340px) minmax(0, 1fr); column-gap: 28px; align-items: start; }
+  .mine-card .mine-side { display: flex; flex-direction: column; gap: 9px; }
+  .mine-card .mine-main { display: flex; flex-direction: column; gap: 9px; min-width: 0; }
+}
+@media (max-width: 899px) {
+  .mine-card .mine-side, .mine-card .mine-main { display: flex; flex-direction: column; gap: 9px; }
+}
+@media print {
+  .mine-slide[hidden] { display: block !important; }
+  .orn.mine-card { display: block !important; border: 0; padding: 0; }
+  .orn.mine-card::before, .orn.mine-card::after, .mine-card .ball { display: none; }
+  .mine-slide { break-after: page; page-break-after: always; }
+  .mine-slide:last-child { break-after: auto; page-break-after: auto; }
+  /* The bag label always starts on its own sheet of paper, never squeezed under the list. */
+  .gift-bag-label { break-before: page; page-break-before: always; margin: 1in auto 0; }
+}
