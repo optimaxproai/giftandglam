@@ -5,7 +5,7 @@ import { seedCampaignReview } from "./seed";
 import { ageFlag, entryDecision, householdState } from "./rules";
 import { publicTree, toPublic } from "../child";
 import { readGiftCards } from "../giftCards";
-import { CARDSTOCK, DEFAULT_CUSTOM_LAYOUT, STOCKS, customStock, defaultStock, labelData, lastName, paginate } from "../print";
+import { CARDSTOCK, DEFAULT_CUSTOM_LAYOUT, STOCKS, customStock, defaultStock, labelData, labelNames, lastName, parentLastFirst, paginate } from "../print";
 
 const kid = (fullName: string, age: number | null, extra: Record<string, unknown> = {}) => ({ fullName, age, gender: "Girl" as const, wants: ["Bike"], needs: ["Coat"], faves: [], ...extra });
 const fresh = () => {
@@ -223,6 +223,15 @@ describe("batch print layouts", () => {
   it("labels carry exactly the angel code, parent's last name, gender and age", () => {
     const d = labelData({ angel_code: "G26-004", gender: "Girl", age: 9, family: { parent_name: "Pat Tester" } });
     expect(d).toEqual({ code: "G26-004", family: "Tester", gender: "Girl", age: "9" });
+  });
+  it("writes the parent as Last, First and keeps the child's first name for handout labels", () => {
+    expect(parentLastFirst("Usheka Fields")).toBe("Fields, Usheka");
+    expect(parentLastFirst("Mary Ann Fields")).toBe("Fields, Mary Ann");
+    expect(parentLastFirst("Dana Whitfield Jr.")).toBe("Whitfield, Dana");
+    expect(parentLastFirst("Fields, Usheka")).toBe("Fields, Usheka");
+    expect(parentLastFirst("Cher")).toBe("Cher");
+    expect(parentLastFirst("")).toBe("");
+    expect(labelNames({ first_name: " Taylor ", family: { parent_name: "Pat Tester" } })).toEqual({ parent: "Tester, Pat", child: "Taylor" });
   });
   it("uses cardstock until a label stock is saved", () => {
     expect(defaultStock(null).id).toBe("cardstock");
