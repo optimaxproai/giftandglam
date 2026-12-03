@@ -43,6 +43,7 @@ export default function SizeField({ kind, value, onChange }: { kind: Kind; value
         {groups.map((g) => <optgroup key={g.label} label={g.label}>{g.options.map((s) => <option key={s} value={s}>{s}</option>)}</optgroup>)}
         <option value="__custom">Other / enter exact size</option>
       </select>
+      {!custom && value && value.length > 14 && <small className="size-full">{value}</small>}
       {custom && <input aria-label={`Other ${kind} size`} placeholder="Size, width or fit" maxLength={60} value={value} onChange={(e) => onChange(e.target.value)} />}
     </div>
   );
