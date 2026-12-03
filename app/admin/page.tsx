@@ -2,9 +2,10 @@ import Link from "next/link";
 import { SiteShell } from "@/components/Festive";
 import { requireAdmin } from "@/lib/auth";
 import { getCampaign } from "@/lib/campaign";
-import { DRIVE, daysUntil } from "@/lib/drive";
+import { DRIVE } from "@/lib/drive";
 import { STATUS_LABEL, STATUS_ORDER } from "@/lib/types";
 import { giftCounts } from "@/lib/giftItems";
+import CountdownChip from "@/components/CountdownChip";
 import AdminSearch from "@/components/admin/AdminSearch";
 import CampaignImpact from "@/components/CampaignImpact";
 import {campaignImpact} from "@/lib/campaignImpact";
@@ -31,12 +32,11 @@ export default async function AdminHome() {
   const open=openTotals(openGiftGroups(rows,items));
   const pendingOffers=offers.filter(o=>o.status==="pending").length;
   const approvedNotPublished = s.approved - s.published;
-  const dl = daysUntil(DRIVE.returnBy);
 
   return (
     <SiteShell admin>
       <div className="page-h">
-        <h2>Drive overview</h2>
+        <div><h2>Drive overview</h2><CountdownChip /></div>
         <div className="acts"><Link href="/admin/households/new" className="btn">+ Add a family</Link><Link href="/admin/households" className="btn ghost">Families</Link><Link href="/admin/children?view=gift" className="btn ghost">By Gift</Link></div>
       </div>
       <AdminSearch />
@@ -49,7 +49,6 @@ export default async function AdminHome() {
         <Link className="kpi" href="/admin/children?view=gift&filter=received"><small>Individual gifts received</small><b>{gifts.received}</b><span>of {gifts.total} requests</span></Link>
         <Link className="kpi" href="/admin/children?view=gift&filter=gift-cards-received"><small>Gift cards received</small><b>${gcIn}</b><span>of ${gcAsk} requested</span></Link>
         <Link className="kpi" href="/admin/shopping"><small>Open gifts</small><b>{open.gifts}</b><span>across {open.angels} angels · {open.doneAngels} donors done</span></Link>
-        <div className="kpi"><small>Return deadline</small><b>{dl >= 0 ? dl : "Past"}</b><span>{dl >= 0 ? `days to ${DRIVE.returnByLabel}` : `${DRIVE.returnByLabel} has passed`}</span></div>
       </div>
       <div className="cols overview-cols">
         <div className="panel">
