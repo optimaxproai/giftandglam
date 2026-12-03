@@ -98,6 +98,7 @@ export function SiteShell({ children, hero, admin = false }: { children: ReactNo
                   <Link href="/">The tree</Link>
                   <Link href="/mine">My Angels</Link>
                   <Link href="/donate" className="nav-donate">Donate</Link>
+                  <Link href="/contact">Contact Us</Link>
                   <Link href="/admin">Organizers</Link>
                 </>
               )}
@@ -121,7 +122,7 @@ export function Footer() {
       <nav className="foot-links" aria-label="Legal and contact">
         <Link href="/privacy">Privacy Policy</Link>
         <Link href="/terms">Terms of Use</Link>
-        <a href="mailto:paradigmgiftdrive@gmail.com">Contact the organizers</a>
+        <Link href="/contact" target="_blank" rel="noopener">Contact the organizers</Link>
       </nav>
     </>
   );

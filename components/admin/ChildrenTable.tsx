@@ -10,6 +10,8 @@ import { giftCounts, giftLabel, GIFT_KIND, type GiftItem } from "@/lib/giftItems
 import StatusButtons from "@/components/admin/StatusButtons";
 import TreeToggle from "@/components/admin/TreeToggle";
 import { DECISION_LABEL, DECISION_PILL } from "@/lib/campaign/rules";
+import EditPencil from "@/components/EditPencil";
+import { useSort } from "@/components/SortHeader";
 import { STATUS_LABEL, type Decision, type Status } from "@/lib/types";
 
 type Row = {
@@ -93,7 +95,7 @@ export default function ChildrenTable({ rows, gifts, initialFilter = "" }: { row
 
   const search = query.trim().toLowerCase();
   const [minAge, maxAge] = age.split("-").map(Number);
-  const visible = rows.filter((row) =>
+  const filtered = rows.filter((row) =>
     (!decision || row.decision === decision) &&
     (!tree || row.onTree === (tree === "yes")) &&
     matchesStatus(row, status) &&
@@ -102,6 +104,11 @@ export default function ChildrenTable({ rows, gifts, initialFilter = "" }: { row
     ((!giftFilter && !kind) || items.get(row.id)?.some(matchesGift)) &&
     (!search || [row.name, row.code, row.parent, row.sponsor, ...(items.get(row.id) ?? []).filter(matchesGift).map(giftLabel)].some((value) => value?.toLowerCase().includes(search))),
   );
+  const { sorted: visible, th } = useSort(filtered, {
+    name: (r) => r.name, code: (r) => r.code, family: (r) => r.parent, decision: (r) => DECISION_LABEL[r.decision],
+    tree: (r) => r.onTree, sponsor: (r) => r.sponsor,
+    progress: (r) => { const c = giftCounts(items.get(r.id) ?? []); return c.total ? c.purchased / c.total : null; },
+  });
   const totals = giftCounts(visible.flatMap((row) => (items.get(row.id) ?? []).filter(matchesGift)));
   const checked = visible.filter((row) => selected.has(row.id));
   const approvable = checked.filter((row) => CAN_APPROVE.has(row.decision));
@@ -229,8 +236,8 @@ export default function ChildrenTable({ rows, gifts, initialFilter = "" }: { row
             <thead>
               <tr>
                 <th scope="col"><input ref={selectAll} type="checkbox" aria-label="Select all visible children" checked={allChecked} disabled={disabled} onChange={(e) => setSelected(new Set(e.target.checked ? visible.map((row) => row.id) : []))} /></th>
-                <th scope="col">Child (private)</th><th scope="col">Angel Code</th><th scope="col">Family</th>
-                <th scope="col">Decision</th><th scope="col">On The Tree</th><th scope="col">Sponsorship</th><th scope="col">Gift progress</th><th scope="col">Actions</th>
+                {th("name", "Child (private)")}{th("code", "Angel Code")}{th("family", "Family")}
+                {th("decision", "Decision")}{th("tree", "On The Tree")}{th("sponsor", "Sponsorship")}{th("progress", "Gift progress")}<th scope="col">Actions</th>
               </tr>
             </thead>
             <tbody>
@@ -255,6 +262,7 @@ export default function ChildrenTable({ rows, gifts, initialFilter = "" }: { row
                       <span className="child-row-ornament"><Ornament id={row.id} name={row.firstName} photo={row.photo} /></span>
                       <span><b>{row.name}</b><br /><span className="muted">{row.age == null ? "Age unknown" : ageText(row.age, row.ageMonths)}{row.gender && ` · ${row.gender}`}</span></span>
                     </Link>
+                    <EditPencil href={`/admin/children/${row.id}`} label={`Edit ${row.name}`} />
                   </td>
                   <td className="numeric-text">{row.code || "—"}</td>
                   <td>

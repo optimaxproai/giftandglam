@@ -1,9 +1,10 @@
 "use client";
+import { useSort } from "@/components/SortHeader";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { SponsorContact } from "@/lib/sponsorContacts";
 
-function ContactForm({ contact, close }: { contact: SponsorContact | null; close: () => void }) {
+export function ContactForm({ contact, close }: { contact: SponsorContact | null; close: () => void }) {
   const router = useRouter();
   const [links, setLinks] = useState(contact?.links ?? []);
   const [removeFlyer, setRemoveFlyer] = useState(false);
@@ -51,6 +52,7 @@ function ContactForm({ contact, close }: { contact: SponsorContact | null; close
 }
 
 export default function SponsorContacts({ contacts }: { contacts: SponsorContact[] }) {
+  const { sorted, th } = useSort(contacts, { name: (c) => c.name || c.organization, contact: (c) => c.email || c.phone, flyer: (c) => !!c.flyer_name });
   const [entry, setEntry] = useState<SponsorContact | "new" | null>(null);
   return (
     <section style={{ marginBottom: 24 }}>
@@ -61,8 +63,8 @@ export default function SponsorContacts({ contacts }: { contacts: SponsorContact
       {entry && <ContactForm key={entry === "new" ? "new" : entry.id} contact={entry === "new" ? null : entry} close={() => setEntry(null)} />}
       {contacts.length === 0 ? <div className="panel muted">Add an individual or business sponsor to record their details and flyers.</div> : (
         <div className="tw"><table>
-          <thead><tr><th>Name / organization</th><th>Contact</th><th>Links</th><th>Notes</th><th>Flyer</th><th></th></tr></thead>
-          <tbody>{contacts.map((contact) => <tr key={contact.id}>
+          <thead><tr>{th("name", "Name / organization")}{th("contact", "Contact")}<th>Links</th><th>Notes</th>{th("flyer", "Flyer")}<th></th></tr></thead>
+          <tbody>{sorted.map((contact) => <tr key={contact.id}>
             <td><b>{contact.name}</b><br /><span className="muted">{contact.organization}</span></td>
             <td>{contact.email && <a href={`mailto:${contact.email}`}>{contact.email}</a>}<br />{contact.phone}</td>
             <td>{contact.links.map((link, i) => <div key={i}><a href={link} target="_blank" rel="noopener noreferrer">{new URL(link).hostname}</a></div>)}</td>

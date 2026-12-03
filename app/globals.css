@@ -509,3 +509,18 @@ tr.notes-row textarea { display: block; width: 100%; max-width: 100%; min-width:
 @media (max-width: 1000px) { .overview-kpis { flex-wrap: wrap; } .overview-kpis > .kpi { flex: 1 1 132px; max-width: 235px; } }
 .cd-chip { display: inline-flex; align-items: center; gap: 6px; margin-top: 4px; padding: 3px 12px; border-radius: 99px; background: var(--pine); color: #fff; font-size: .82rem; line-height: 1.4; font-variant-numeric: lining-nums tabular-nums; }.cd-chip b { color: var(--gold); font-size: .95rem; }.cd-chip-sub { color: #d3eadf; font-size: .74rem; }
 .sponsor-box { position: relative; }.sponsor-pencil { position: absolute; top: 6px; right: 6px; width: 30px; height: 30px; display: grid; place-items: center; border: 0; border-radius: 50%; background: transparent; color: var(--cran-deep); cursor: pointer; }.sponsor-pencil:hover, .sponsor-pencil:focus-visible { background: var(--cran-soft); }.sponsor-pencil svg { width: 16px; height: 16px; }
+
+/* Sortable grid headings */
+.th-sort{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:5px;font:inherit;color:inherit;text-transform:inherit;letter-spacing:inherit}
+.th-sort:hover,.th-sort.on{color:var(--cran)}
+.th-sort:focus-visible{outline:2px solid var(--cran);outline-offset:2px;border-radius:4px}
+.sort-arrow{font-size:.7em;opacity:.45}
+.th-sort.on .sort-arrow{opacity:1}
+/* Edit pencil + sponsors on the tree page */
+.edit-pencil{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;color:var(--muted);vertical-align:middle;margin-left:6px}
+.edit-pencil:hover{color:var(--cran);background:var(--line)}
+.edit-pencil:focus-visible{outline:2px solid var(--cran);outline-offset:2px}
+.sponsors-on-tree{margin-bottom:20px}
+.sponsor-list{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:12px}
+.sponsor-list li{border-top:1px solid var(--line);padding-top:10px}
+.sponsor-notes p{white-space:pre-wrap;margin:2px 0 0}
