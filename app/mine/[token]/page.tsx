@@ -10,6 +10,7 @@ import SponsorChecklist from "@/components/SponsorChecklist";
 import { sponsorInstructions } from "@/lib/sponsorMail";
 import { toPublic, pad, sponsorChildName } from "@/lib/child";
 import { DRIVE, daysUntil, giftDropOff } from "@/lib/drive";
+import { giftCounts } from "@/lib/giftItems";
 import { STATUS_LABEL, STATUS_ORDER } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -61,7 +62,7 @@ export default async function Mine({ params, searchParams }: { params: { token: 
                   {STATUS_ORDER.slice(1).map((s, i) => <i key={s} style={{ flex: 1, height: 6, borderRadius: 99, background: i < idx ? "var(--pine)" : "var(--line)" }} />)}
                 </div>
                 <SponsorSizes child={c} /></div><div className="mine-main">
-                <SponsorChecklist token={params.token} items={gifts.filter(g=>g.child_id===c.id&&g.active)} editable={row.status==="claimed"||row.status==="purchased"} code={c.code} instructions={sponsorInstructions(c,sponsorChildName(row))} afterList={<MineActions token={params.token} childId={c.id} status={row.status} />}/>
+                <SponsorChecklist token={params.token} items={gifts.filter(g=>g.child_id===c.id&&g.active)} editable={row.status==="claimed"||row.status==="purchased"} code={c.code} instructions={sponsorInstructions(c,sponsorChildName(row))} afterList={<MineActions token={params.token} childId={c.id} status={row.status} bought={giftCounts(gifts.filter(g=>g.child_id===c.id)).purchased} total={giftCounts(gifts.filter(g=>g.child_id===c.id)).total} />}/>
                 {c.siblings.some(s=>s.available) && (
                   <div className="muted" style={{ fontSize: ".84rem", textAlign: "center" }}>
                     Available siblings: {c.siblings.filter(s=>s.available).map(s=><form key={s.id} action={`/mine/${params.token}/resume`} method="post" style={{display:"inline-block",margin:4}}><input type="hidden" name="angel" value={s.firstName}/><button className="btn ghost sm">{s.firstName}</button></form>)}

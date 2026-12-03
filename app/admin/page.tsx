@@ -8,6 +8,7 @@ import { giftCounts } from "@/lib/giftItems";
 import AdminSearch from "@/components/admin/AdminSearch";
 import CampaignImpact from "@/components/CampaignImpact";
 import {campaignImpact} from "@/lib/campaignImpact";
+import {openGiftGroups,openTotals} from "@/lib/doneShopping";
 
 export const dynamic = "force-dynamic";
 
@@ -27,6 +28,7 @@ export default async function AdminHome() {
   const gcAsk=cards.reduce((n,g)=>n+(g.amount||0),0);
   const gcIn=cards.filter(g=>g.received).reduce((n,g)=>n+(g.amount||0),0);
   const giftGaps=active.filter(g=>!g.received&&!g.purchase_source).length;
+  const open=openTotals(openGiftGroups(rows,items));
   const pendingOffers=offers.filter(o=>o.status==="pending").length;
   const approvedNotPublished = s.approved - s.published;
   const dl = daysUntil(DRIVE.returnBy);
@@ -46,6 +48,7 @@ export default async function AdminHome() {
         <Link className="kpi" href="/admin/children?filter=sponsored"><small>Sponsored</small><b>{s.sponsored}</b><span>{tree.length ? Math.round((s.sponsored / tree.length) * 100) : 0}% of the tree</span></Link>
         <Link className="kpi" href="/admin/children?view=gift&filter=received"><small>Individual gifts received</small><b>{gifts.received}</b><span>of {gifts.total} requests</span></Link>
         <Link className="kpi" href="/admin/children?view=gift&filter=gift-cards-received"><small>Gift cards received</small><b>${gcIn}</b><span>of ${gcAsk} requested</span></Link>
+        <Link className="kpi" href="/admin/shopping"><small>Open gifts</small><b>{open.gifts}</b><span>across {open.angels} angels · {open.doneAngels} donors done</span></Link>
         <div className="kpi"><small>Return deadline</small><b>{dl >= 0 ? dl : "Past"}</b><span>{dl >= 0 ? `days to ${DRIVE.returnByLabel}` : `${DRIVE.returnByLabel} has passed`}</span></div>
       </div>
       <div className="cols overview-cols">
