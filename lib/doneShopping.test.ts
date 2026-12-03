@@ -19,6 +19,8 @@ describe("done shopping", () => {
     expect(m.text).toContain("our team will do its best to cover");
     expect(m.text + m.html).not.toMatch(/Privatelast|Family/);
     expect(m.html).toContain("12/8/26");
+    expect(m.text).toContain("4960 Redan Road, Suite F, Stone Mountain");
+    expect(m.html).toContain("4960 Redan Road, Suite F, Stone Mountain");
   });
   it("handles anonymous donors and no checked gifts", () => {
     const m = thankYouMail({ sponsorName: "Anonymous sponsor", row: all[1], items });
