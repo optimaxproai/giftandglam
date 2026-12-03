@@ -2,6 +2,8 @@ import { getSponsorStore, saveReviewChecklist } from "@/lib/review-sponsorship";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { allow, clientIp } from "@/lib/rateLimit";
+import { sendSponsorMail, sponsorLink } from "@/lib/sponsorMail";
+import { thankYouMail } from "@/lib/doneShopping";
 
 export const dynamic = "force-dynamic";
 
@@ -16,5 +18,15 @@ export async function POST(req: Request) {
   const done = await store.mineAction(parsed.data);
   if (!done) return NextResponse.json({ error: "This angel can't be updated." }, { status: 409 });
   await saveReviewChecklist(store, parsed.data.token);
+  // mineAction only succeeds on claimed -> purchased, so this thank-you goes out once per angel. Never blocks the action.
+  try {
+    const sponsor = await store.sponsorByToken(parsed.data.token);
+    const row = (await store.list()).find((c) => c.id === parsed.data.childId);
+    if (sponsor && row) {
+      const items = await store.listGiftItems([row.id]);
+      const m = thankYouMail({ sponsorName: sponsor.name, row, items, link: sponsorLink(parsed.data.token) });
+      await sendSponsorMail(sponsor.email, m.subject, m.text, m.html);
+    }
+  } catch { /* thank-you email is best effort */ }
   return NextResponse.json({ ok: true });
 }
