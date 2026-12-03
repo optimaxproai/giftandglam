@@ -1,3 +1,4 @@
+import { ageText, ageShort } from "./age";
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
 import type { PublicChild } from "./types";
 import { DRIVE, giftDropOff } from "./drive";
@@ -52,7 +53,7 @@ export async function buildGiftPdf(c: PublicChild, childName = ""): Promise<Uint
   page.drawText(pdfSafe(childName ? `ANGEL  |  ${childName}` : "ANGEL"), { x: M, y, size: 11, font: bold, color: MUTED });
   y -= 44;
   page.drawText(pdfSafe(c.code), { x: M, y, size: 46, font: bold, color: RED });
-  const meta = [c.age != null ? `${c.age} years old` : "", c.gender || ""].filter(Boolean).join("  |  ");
+  const meta = [c.age != null ? ageText(c.age, c.ageMonths) : "", c.gender || ""].filter(Boolean).join("  |  ");
   if (meta) page.drawText(pdfSafe(meta), { x: M + 230, y: y + 8, size: 14, font: reg, color: INK });
   y -= 26;
 

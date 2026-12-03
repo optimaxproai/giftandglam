@@ -1,4 +1,5 @@
 import { normEmail, normPhone } from "./families";
+import { parseAgeInput } from "./age";
 import type { DraftFamily } from "./parseSchema";
 
 const columns = {
@@ -113,10 +114,9 @@ export function parseHouseholdCsv(input: string): DraftFamily[] {
     if (!parentName || !fullName) throw new Error(`CSV line ${line} needs both a parent or guardian name and a child name.`);
 
     const ageText = get("age");
-    const age = ageText ? Number(ageText) : null;
-    if (age !== null && (!/^\d+$/.test(ageText) || age > 120)) {
-      throw new Error(`CSV line ${line}: enter age as a whole number or leave it blank for review.`);
-    }
+    const parsedAge = parseAgeInput(ageText);
+    if (!parsedAge.ok) throw new Error(`CSV line ${line}: enter age as a whole number (7), months for a baby (6 months), or leave it blank for review.`);
+    const age = parsedAge.age, ageMonths = parsedAge.months;
 
     const genderText = get("gender").toLowerCase();
     const gender = ["girl", "female", "f"].includes(genderText) ? "Girl"
@@ -157,7 +157,7 @@ export function parseHouseholdCsv(input: string): DraftFamily[] {
     family.phone ||= phone;
     family.story ||= story;
     family.children.push({
-      fullName, age, gender, tops: get("tops"), coatSize: get("coatSize"), bottoms: get("bottoms"), shoes: get("shoes"),
+      fullName, age, ageMonths, gender, tops: get("tops"), coatSize: get("coatSize"), bottoms: get("bottoms"), shoes: get("shoes"),
       wants, needs, faves: faves.slice(0,3), ageUnsure: ["yes","true","1"].includes(unsureText), notes,
       favColor: get("favColor"), giftStore: giftCards[0]?.store||"", giftAmount: giftCards[0]?.amount||25, giftCards, photo: null,
     });

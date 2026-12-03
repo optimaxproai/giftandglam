@@ -12,6 +12,7 @@ const lines = z.array(z.string().trim().min(1).max(200)).max(40);
 const Kid = z.object({
   fullName: z.string().trim().min(1).max(160),
   age: z.number().int().min(0).max(120).nullable(),
+  ageMonths: z.number().int().min(1).max(11).nullable().optional(),
   ageUnsure: z.boolean().optional(),
   gender: z.enum(["Girl", "Boy", "Other"]).nullable(),
   coatSize: z.string().max(60).optional(), tops: z.string().max(60).optional(), bottoms: z.string().max(60).optional(), shoes: z.string().max(60).optional(),
@@ -32,7 +33,7 @@ const CustomLabelLayout = z.object({
 const Body = z.discriminatedUnion("action", [
   z.object({ action: z.literal("enter"), parentName: z.string().max(160), phone: z.string().max(40).optional(), email: z.string().max(200).optional(), story: z.string().max(2000).optional(), source: z.string().max(200).optional(), kids: z.array(Kid).min(1).max(12) }),
   z.object({ action: z.literal("decide"), childId: id, decision: z.enum(["pending", "approved", "needs_info", "declined", "set_aside"]), reason: z.string().max(1000).optional() }),
-  z.object({ action: z.literal("set_age"), childId: id, age: z.number().int().min(0).max(120).nullable(), unsure: z.boolean().optional() }),
+  z.object({ action: z.literal("set_age"), childId: id, age: z.number().int().min(0).max(120).nullable(), ageMonths: z.number().int().min(1).max(11).nullable().optional(), unsure: z.boolean().optional() }),
   z.object({ action: z.literal("confirm_age"), childId: id }),
   z.object({ action: z.literal("publish"), childId: id }),
   z.object({ action: z.literal("unpublish"), childId: id }),
@@ -62,7 +63,7 @@ export async function POST(req: Request) {
     let result: unknown = {};
     if (b.action === "enter") result = await c.enterHousehold({ parentName: b.parentName, phone: b.phone, email: b.email, story: b.story, source: b.source, kids: b.kids }, by);
     else if (b.action === "decide") await c.decide(b.childId, b.decision, { reason: b.reason, by });
-    else if (b.action === "set_age") await c.setAge(b.childId, b.age, !!b.unsure, by);
+    else if (b.action === "set_age") await c.setAge(b.childId, b.age, !!b.unsure, by, b.ageMonths ?? null);
     else if (b.action === "confirm_age") await c.confirmAge(b.childId);
     else if (b.action === "publish") await c.publish(b.childId);
     else if (b.action === "unpublish") await c.unpublish(b.childId);

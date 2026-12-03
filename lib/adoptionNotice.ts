@@ -1,3 +1,4 @@
+import { ageText, ageShort } from "./age";
 import type { ChildRow } from "./types";
 import { onTree, sponsorChildName } from "./child";
 
@@ -19,7 +20,7 @@ export function adoptionNotice(opts: { row: ChildRow; all: ChildRow[]; sponsor: 
   const remaining = onTreeKids.filter((c) => c.id !== row.id && c.status === "available").length;
   const adopted = onTreeKids.length - remaining;
   const childName = sponsorChildName(row);
-  const who = [row.age == null ? "" : `${row.age} years old`, row.gender || ""].filter(Boolean).join(" · ");
+  const who = [row.age == null ? "" : ageText(row.age, row.age_months), row.gender || ""].filter(Boolean).join(" · ");
   const name = sponsor.name === "Anonymous sponsor" ? "(no name given)" : sponsor.name;
   const lines = [
     `Angel ${code} was just adopted.`,

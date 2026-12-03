@@ -14,7 +14,7 @@ describe("public view of a child", () => {
   it("lists siblings by first name only", () => {
     const p = toPublic(multi, all);
     expect(p.siblings.length).toBeGreaterThan(0);
-    expect(Object.keys(p.siblings[0]).sort()).toEqual(["age", "available", "firstName", "id"]);
+    expect(Object.keys(p.siblings[0]).sort()).toEqual(["age", "ageMonths", "available", "firstName", "id"]);
   });
   it("never shows a photo publicly, even if the old public flag is set", () => {
     const shown = all.find((c) => c.photo_path && c.photo_public)!;

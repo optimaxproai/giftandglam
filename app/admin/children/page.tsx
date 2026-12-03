@@ -24,6 +24,7 @@ export default async function Children({ searchParams }: { searchParams: { filte
     photo: !!c.photo_path,
     code: c.angel_code,
     age: c.age,
+    ageMonths: c.age_months ?? null,
     gender: c.gender,
     familyId: c.family_id,
     parent: c.family?.parent_name ?? "",

@@ -1,3 +1,4 @@
+import { ageText, ageShort } from "./age";
 import { DRIVE, onlineOrderNote } from "./drive";
 import type { PublicChild } from "./types";
 import { CAMPAIGN_URL } from "./campaignShare";
@@ -19,7 +20,7 @@ const list = (title: string, items: string[]) =>
 export function adoptionEmailHtml(opts: { firstName: string | null; c: PublicChild; link: string; childName?: string }) {
   const { c, link } = opts;
   const sizes = [c.tops && `Shirt: ${c.tops}`, c.coat_size && `Coat: ${c.coat_size}`, c.bottoms && `Pants: ${c.bottoms}`, c.shoes && `Shoes: ${c.shoes}`, c.favColor && `Favorite color: ${c.favColor}`].filter((v): v is string => !!v);
-  const who = [c.age === null ? "" : `${c.age} years old`, c.gender || ""].filter(Boolean).join(" · ");
+  const who = [c.age === null ? "" : ageText(c.age, c.ageMonths), c.gender || ""].filter(Boolean).join(" · ");
   const snow = "✦ &nbsp; ❄ &nbsp; ✦ &nbsp; ❄ &nbsp; ✦";
   const ship = esc(onlineOrderNote()).replace(esc(`${DRIVE.shipByLong} (12/8/26)`), `<b>${esc(DRIVE.shipByLong)} (12/8/26)</b>`);
   return `<!doctype html><html><body style="margin:0;padding:0;background:#f3ead7"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3ead7"><tr><td align="center" style="padding:18px 10px">

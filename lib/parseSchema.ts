@@ -28,7 +28,8 @@ export const PARSE_TOOL = {
                 type: "object",
                 properties: {
                   full_name: { type: "string" },
-                  age: { type: ["integer", "null"] },
+                  age: { type: ["integer", "null"], description: "Whole years. Use 0 for a baby under 1 year." },
+                  age_months: { type: ["integer", "null"], description: "Only for a baby under 1 year: the age in months (1-11). Otherwise null." },
                   gender: { type: ["string", "null"], enum: ["Girl", "Boy", "Other", null] },
                   coat_size: { type: ["string", "null"] },
                   shirt_size: { type: ["string", "null"] },
@@ -69,6 +70,7 @@ const Box = z.object({ x: z.number(), y: z.number(), w: z.number(), h: z.number(
 const Child = z.object({
   full_name: z.string(),
   age: z.number().nullable().optional(),
+  age_months: z.number().nullable().optional(),
   gender: z.string().nullable().optional(),
   coat_size: z.string().nullable().optional(),
   shirt_size: z.string().nullable().optional(),
@@ -94,6 +96,7 @@ export const ParsedSchema = z.object({
 export type DraftChild = {
   fullName: string;
   age: number | null;
+  ageMonths?: number | null;
   ageUnsure?: boolean;
   notes?: string;
   gender: "Girl" | "Boy" | "Other" | null;
@@ -160,6 +163,7 @@ export function normalizeParsed(raw: z.infer<typeof ParsedSchema>): DraftFamily[
           return {
             fullName: clean(c.full_name),
             age: c.age == null || !Number.isFinite(c.age) ? null : Math.max(0, Math.min(21, Math.round(c.age))),
+            ageMonths: c.age === 0 && c.age_months != null && Number.isInteger(c.age_months) && c.age_months >= 1 && c.age_months <= 11 ? c.age_months : null,
             gender: g.startsWith("f") || g === "girl" ? "Girl" : g.startsWith("m") || g === "boy" ? "Boy" : g ? "Other" : null,
             tops: clean(c.shirt_size),
             coatSize: clean(c.coat_size),

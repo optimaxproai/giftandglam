@@ -1,3 +1,4 @@
+import { ageText, ageShort } from "@/lib/age";
 import { getSponsorStore } from "@/lib/review-sponsorship";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -39,7 +40,7 @@ export default async function AngelPage({ params }: { params: { id: string } }) 
             <div>
               <span className="no">Angel</span>
               <h2 className="numeric-text" style={{ fontSize: "2.6rem", color: "var(--pine)" }}>{c.firstName}</h2>
-              <p className="muted">{[c.age != null ? `${c.age} years old` : "", c.gender || ""].filter(Boolean).join(" · ")}</p>
+              <p className="muted">{[c.age != null ? ageText(c.age, c.ageMonths) : "", c.gender || ""].filter(Boolean).join(" · ")}</p>
             </div>
           </div>
           <div className="facts">
@@ -63,7 +64,7 @@ export default async function AngelPage({ params }: { params: { id: string } }) 
                 {c.siblings.map((s) => (
                   <Link key={s.id} href={`/angel/${s.id}`} className="sib">
                     <Ornament id={s.id} name="★" photo={false} />
-                    <div style={{ flex: 1 }}><b>{s.firstName}</b> <span className="muted">{s.age != null ? `· ${s.age}` : ""}</span></div>
+                    <div style={{ flex: 1 }}><b>{s.firstName}</b> <span className="muted">{s.age != null ? `· ${ageShort(s.age, s.ageMonths)}` : ""}</span></div>
                     <span className={`pill ${s.available ? "available" : "claimed"}`}>{s.available ? "Available" : "Sponsored"}</span>
                   </Link>
                 ))}

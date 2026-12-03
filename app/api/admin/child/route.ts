@@ -18,6 +18,7 @@ const Patch = z
   .object({
     full_name: z.string().trim().min(1).max(160),
     age: z.number().int().min(0).max(120).nullable(),
+  ageMonths: z.number().int().min(1).max(11).nullable().optional(),
     gender: z.enum(["Girl", "Boy", "Other"]).nullable(),
     tops: str, coat_size: z.string().trim().max(60).nullable(), bottoms: str, shoes: str,
     wants: list, needs: list,
@@ -50,7 +51,7 @@ export async function POST(req: Request) {
   try {
     if (b.action === "update") {
       if (b.patch && Object.keys(b.patch).length) {
-        const { age, gift_cards, gift_store, gift_amount, ...rest } = b.patch;
+        const { age, ageMonths, gift_cards, gift_store, gift_amount, ...rest } = b.patch;
         const patch: Record<string, unknown> = { ...rest };
         if (gift_cards !== undefined || gift_store !== undefined || gift_amount !== undefined) {
           const current = (await store.list()).find((x) => x.id === b.id);
@@ -67,7 +68,7 @@ export async function POST(req: Request) {
         }
         if (rest.full_name) patch.first_name = firstName(rest.full_name);
         if (Object.keys(patch).length) await store.patchChild(b.id, patch);
-        if (age !== undefined) await campaign.setAge(b.id, age, false, admin.email); // the age rule runs on every age change
+        if (age !== undefined) await campaign.setAge(b.id, age, false, admin.email, ageMonths ?? null); // the age rule runs on every age change
       }
       if (b.family && Object.keys(b.family).length) {
         const c = (await store.list()).find((x) => x.id === b.id);

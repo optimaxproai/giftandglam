@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { readGiftCards } from "@/lib/giftCards";
+import { ageShort } from "@/lib/age";
 import { notFound } from "next/navigation";
 import { SiteShell } from "@/components/Festive";
 import { Ornament } from "@/components/Ornament";
@@ -40,7 +41,7 @@ export default async function AdminChild({ params }: { params: { id: string } })
       </div>
       <div className="cols">
         <ChildEditor
-          child={{ id: c.id, fullName: c.full_name, age: c.age, gender: c.gender, tops: c.tops || "", coatSize: c.coat_size || "", bottoms: c.bottoms || "", shoes: c.shoes || "", wants: c.wants, needs: c.needs, faves: c.faves, favColor: c.fav_color || "", giftCards: readGiftCards(c), photo: !!c.photo_path, photoPublic: c.photo_public, approved: c.approved, notes: c.organizer_notes || "" }}
+          child={{ id: c.id, fullName: c.full_name, age: c.age, ageMonths: c.age_months ?? null, gender: c.gender, tops: c.tops || "", coatSize: c.coat_size || "", bottoms: c.bottoms || "", shoes: c.shoes || "", wants: c.wants, needs: c.needs, faves: c.faves, favColor: c.fav_color || "", giftCards: readGiftCards(c), photo: !!c.photo_path, photoPublic: c.photo_public, approved: c.approved, notes: c.organizer_notes || "" }}
           family={{ parentName: fam?.parent_name || "", phone: fam?.phone || "", email: fam?.email || "", story: fam?.story || "" }}
         />
         <div style={{ display: "grid", gap: 16 }}>
@@ -53,7 +54,7 @@ export default async function AdminChild({ params }: { params: { id: string } })
                 {sibs.map((s) => (
                   <Link key={s.id} href={`/admin/children/${s.id}`} className="sib">
                     <Ornament id={s.id} name={s.first_name} photo={!!s.photo_path} />
-                    <div style={{ flex: 1 }}><b>{s.full_name}</b> <span className="muted">{s.age != null ? `· ${s.age}` : ""}</span></div>
+                    <div style={{ flex: 1 }}><b>{s.full_name}</b> <span className="muted">{s.age != null ? `· ${ageShort(s.age, s.age_months)}` : ""}</span></div>
                     <span className={`pill ${s.status}`}>{STATUS_LABEL[s.status]}</span>
                   </Link>
                 ))}
