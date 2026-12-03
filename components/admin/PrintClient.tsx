@@ -2,6 +2,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useSort } from "@/components/SortHeader";
 import { DECISION_LABEL } from "@/lib/campaign/rules";
 import type { Decision } from "@/lib/types";
 import { CARDSTOCK, DEFAULT_CUSTOM_LAYOUT, STOCKS, customStock, defaultStock, paginate, stockById, type CustomLabelLayout, type LabelStockSetting, type Stock } from "@/lib/print";
@@ -83,7 +84,8 @@ export default function PrintClient({ items, savedStock }: { items: PrintItem[];
     return new Map(ids.map((id, n) => [id, FAMILY_COLORS[n % FAMILY_COLORS.length]]));
   }, [items]);
 
-  const visible = useMemo(() => items.filter((i) => (filter === "tree" ? i.published : filter === "unpublished" ? printable(i) && !i.published : filter === "sponsored" ? i.published && i.status !== "available" : filter === "approved" ? printable(i) : filter === "review" ? !printable(i) : true) && [i.name, i.family, i.code].join(" ").toLowerCase().includes(search.trim().toLowerCase())), [items, filter, search]);
+  const filteredItems = useMemo(() => items.filter((i) => (filter === "tree" ? i.published : filter === "unpublished" ? printable(i) && !i.published : filter === "sponsored" ? i.published && i.status !== "available" : filter === "approved" ? printable(i) : filter === "review" ? !printable(i) : true) && [i.name, i.family, i.code].join(" ").toLowerCase().includes(search.trim().toLowerCase())), [items, filter, search]);
+  const { sorted: visible, th } = useSort(filteredItems, { angel: (i) => i.code, parent: (i) => i.family, gender: (i) => i.gender, age: (i) => (i.age == null ? null : Number(i.age)), status: (i) => (printable(i) ? "0" : DECISION_LABEL[i.decision]) });
   const chosen = items.filter((i) => printable(i) && picked.has(i.id));
   const custom = customStock(layout);
   const stock = format === "cardstock" ? CARDSTOCK : format === "custom" ? custom.stock : stockById(labelId);
@@ -153,7 +155,7 @@ export default function PrintClient({ items, savedStock }: { items: PrintItem[];
             {visible.length === 0 ? <p className="muted">{items.length ? "No matching requests." : "Add a family to get started."}</p> : (
               <div className="tw" style={{ maxHeight: 360, overflowY: "auto" }}>
                 <table>
-                  <thead><tr><th></th><th>Angel / child</th><th>Parent</th><th>Gender</th><th>Age</th><th>Status</th></tr></thead>
+                  <thead><tr><th></th>{th("angel", "Angel / child")}{th("parent", "Parent")}{th("gender", "Gender")}{th("age", "Age")}{th("status", "Status")}</tr></thead>
                   <tbody>{visible.map((i) => (
                     <tr key={i.id}>
                       <td><input type="checkbox" aria-label={`Select ${i.code || i.name}`} disabled={!printable(i)} checked={printable(i) && picked.has(i.id)} onChange={() => toggle(i.id)} /></td>

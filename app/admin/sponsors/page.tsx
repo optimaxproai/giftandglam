@@ -9,11 +9,13 @@ import SponsorContacts from "@/components/admin/SponsorContacts";
 import { getCampaign } from "@/lib/campaign";
 import DonationManagement from "@/components/admin/DonationManagement";
 import SponsorCells from "@/components/admin/SponsorCells";
+import { SortLinkTh } from "@/components/SortHeader";
+import { parseSort, sortRows, type SortKey } from "@/lib/sorting";
 import { displaySponsorName, donorNames } from "@/lib/sponsorDisplay";
 
 export const dynamic = "force-dynamic";
 
-export default async function SponsorsAndDonations({ searchParams }: { searchParams: { tab?: string } }) {
+export default async function SponsorsAndDonations({ searchParams }: { searchParams: { tab?: string; sort?: string; dir?: string } }) {
   await requireAdmin();
   const donations = searchParams.tab === "donations";
 
@@ -24,7 +26,7 @@ export default async function SponsorsAndDonations({ searchParams }: { searchPar
         <Link href="/admin/sponsors" className={donations ? "" : "active"} aria-current={donations ? undefined : "page"}>Sponsors</Link>
         <Link href="/admin/sponsors?tab=donations" className={donations ? "active" : ""} aria-current={donations ? "page" : undefined}>Donations</Link>
       </nav>
-      {donations ? <DonationsPanel /> : <SponsorsPanel />}
+      {donations ? <DonationsPanel /> : <SponsorsPanel sortBy={searchParams.sort} sortDir={searchParams.dir} />}
     </SiteShell>
   );
 }
@@ -40,11 +42,20 @@ async function DonationsPanel() {
   );
 }
 
-async function SponsorsPanel() {
+async function SponsorsPanel({ sortBy, sortDir }: { sortBy?: string; sortDir?: string }) {
   const rows = (await allChildren()).filter((c) => c.sponsor).sort((a, b) => a.no - b.no);
   const contacts = await (await getCampaign()).store.listSponsorContacts();
   const donors = donorNames(await (await getCampaign()).store.listDonationOffers());
   const dl = daysUntil(DRIVE.returnBy);
+  const COLS: Record<string, (c: (typeof rows)[number]) => SortKey> = {
+    sponsor: (c) => displaySponsorName(c.sponsor!, donors).name,
+    contact: (c) => c.sponsor!.email || c.sponsor!.phone,
+    angel: (c) => c.angel_code,
+    status: (c) => STATUS_LABEL[c.status],
+  };
+  const sort = parseSort(sortBy, sortDir, Object.keys(COLS));
+  const ordered = sort ? sortRows(rows, COLS[sort.by], sort.dir) : rows;
+  const sh = (id: string, label: string) => <SortLinkTh id={id} base="/admin/sponsors" params={{}} current={sort}>{label}</SortLinkTh>;
 
   return (
     <>
@@ -58,9 +69,9 @@ async function SponsorsPanel() {
       ) : (
         <div className="tw">
           <table>
-            <thead><tr><th>Sponsor</th><th>Contact</th><th>Angel</th><th>Status</th><th>Reminder text</th></tr></thead>
+            <thead><tr>{sh("sponsor", "Sponsor")}{sh("contact", "Contact")}{sh("angel", "Angel")}{sh("status", "Status")}<th>Reminder text</th></tr></thead>
             <tbody>
-              {rows.map((c) => {
+              {ordered.map((c) => {
                 const open = c.status === "claimed" || c.status === "purchased";
                 const shown = displaySponsorName(c.sponsor!, donors);
                 const first = shown.name.split(" ")[0];
