@@ -3,22 +3,26 @@ import { useId, useState } from "react";
 
 type Kind = "shirt" | "coat" | "pants" | "shoes";
 const sequence = (start: number, end: number, step = 1) => Array.from({ length: Math.floor((end - start) / step) + 1 }, (_, i) => String(start + step * i));
-const sizes = ["XXS", "XS", "S", "M", "L", "XL", "2XL", "3XL", "4XL", "5XL", "6XL"];
-const children = [
+const letters = (...l: string[]) => l;
+const infantToddler = [
   { label: "Infant", options: ["Preemie", "Newborn", "0–3 months", "3–6 months", "6–9 months", "9–12 months", "12–18 months", "18–24 months"] },
   { label: "Toddler", options: ["2T", "3T", "4T", "5T", "6T"] },
-  { label: "Youth", options: [...sequence(2, 20).map((n) => `Youth ${n}`), "Youth 4/5", "Youth 6/7", "Youth 8/10", "Youth 10/12", "Youth 12/14", "Youth 14/16", "Youth 16/18", ...sizes.slice(0, 7).map((s) => `Youth ${s}`)] },
-  { label: "Adult", options: sizes.map((s) => `Adult ${s}`) },
 ];
-const choices: Record<Kind, typeof children> = {
-  shirt: children,
-  coat: children,
-  pants: [...children, { label: "Adult waist (inches)", options: sequence(24, 60).map((n) => `Waist ${n}`) }, { label: "Women's numeric / plus", options: ["Women's 00", ...sequence(0, 32, 2).map((n) => `Women's ${n}`), "Women's 1X", "Women's 2X", "Women's 3X", "Women's 4X", "Women's 5X", "Women's 6X"] }],
+const youth = { label: "Youth", options: [...["4/5", "6/7", "8/10", "10/12", "12/14", "14/16", "16/18"].map((n) => `Youth ${n}`), ...["XXS", "XS", "S", "M", "L", "XL"].map((n) => `Youth ${n}`)] };
+const junior = { label: "Adult – Junior", options: [...["0", "3", "5", "7", "9", "11", "13", "15"], ...letters("S", "M", "L", "XL")].map((n) => `Junior ${n}`) };
+const women = { label: "Adult – Women", options: [...sequence(2, 16, 2), ...letters("S", "M", "L", "XL", "2XL", "3XL")].map((n) => `Women's ${n}`) };
+const menLetters = { label: "Adult – Men", options: letters("S", "M", "L", "XL", "2XL", "3XL").map((n) => `Men's ${n}`) };
+const menWaist = { label: "Adult – Men (waist)", options: ["32", "34", "36", "38", "40"].map((n) => `Men's ${n}`) };
+const tops = [...infantToddler, youth, junior, women, menLetters];
+const choices: Record<Kind, typeof tops> = {
+  shirt: tops,
+  coat: tops,
+  pants: [...infantToddler, youth, junior, women, menLetters, menWaist],
   shoes: [
     { label: "Infant and toddler (US)", options: sequence(0, 10, .5).map((n) => `Toddler ${n}`) },
     { label: "Little kid / youth (US)", options: [...sequence(10.5, 13.5, .5), ...sequence(1, 7, .5)].map((n) => `Youth ${n}`) },
-    { label: "Adult women's (US)", options: sequence(4, 16, .5).map((n) => `Women's ${n}`) },
-    { label: "Adult men's (US)", options: sequence(4, 20, .5).map((n) => `Men's ${n}`) },
+    { label: "Adult women's (US)", options: sequence(4, 10.5, .5).map((n) => `Women's ${n}`) },
+    { label: "Adult men's (US)", options: sequence(4, 12.5, .5).map((n) => `Men's ${n}`) },
   ],
 };
 
