@@ -105,9 +105,9 @@ export function openTotals(groups: OpenGroup[]) {
 
 /* ------------------------------------------------- organizer daily total */
 
-/** Daily Done-shopping total for the organizers, Dec 4 - Dec 11, 2026 (Eastern). Update both dates each year. */
-export const DIGEST_STARTS = new Date("2026-12-04T05:00:00Z");
-export const DIGEST_ENDS = new Date("2026-12-12T05:00:00Z");
+/** Daily Done-shopping total for the organizers, Dec 4 - Dec 11, 2027 (Eastern). Skipped in 2026. Update both dates each year. */
+export const DIGEST_STARTS = new Date("2027-12-04T05:00:00Z");
+export const DIGEST_ENDS = new Date("2027-12-12T05:00:00Z");
 export const digestActive = (now = new Date()) => now.getTime() >= DIGEST_STARTS.getTime() && now.getTime() < DIGEST_ENDS.getTime();
 
 /** ONE email a day (never one per donor): how many donors have finished, what is still open, and the angels to shop for. */

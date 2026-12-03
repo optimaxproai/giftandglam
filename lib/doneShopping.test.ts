@@ -38,10 +38,10 @@ describe("done shopping", () => {
     expect(d.text).toContain("https://x.test/admin/shopping");
     expect(d.text).toContain("G26-002 Janelle · 1 open of 2 · donor still shopping");
   });
-  it("runs Dec 4-11, 2026 only", () => {
-    expect(digestActive(new Date("2026-12-03T15:00:00Z"))).toBe(false);
-    expect(digestActive(new Date("2026-12-04T14:00:00Z"))).toBe(true);
-    expect(digestActive(new Date("2026-12-11T14:00:00Z"))).toBe(true);
-    expect(digestActive(new Date("2026-12-12T14:00:00Z"))).toBe(false);
+  it("runs Dec 4-11, 2027 only (skipped in 2026)", () => {
+    expect(digestActive(new Date("2026-12-06T15:00:00Z"))).toBe(false);
+    expect(digestActive(new Date("2027-12-04T14:00:00Z"))).toBe(true);
+    expect(digestActive(new Date("2027-12-11T14:00:00Z"))).toBe(true);
+    expect(digestActive(new Date("2027-12-12T14:00:00Z"))).toBe(false);
   });
 });
