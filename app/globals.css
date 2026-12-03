@@ -502,10 +502,10 @@ tr.notes-row textarea { display: block; width: 100%; max-width: 100%; min-width:
 .size-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .size-full { display: block; margin-top: 4px; font-size: .82rem; color: var(--muted); line-height: 1.3; overflow-wrap: anywhere; }
 .sponsor-edit { gap: 8px; }.sponsor-edit label { display: grid; gap: 3px; font-size: .8rem; font-weight: 700; }.sponsor-edit input { border: 2px solid var(--line); background: #fff; border-radius: 10px; padding: 8px 10px; min-width: 0; font-weight: 400; font-size: .9rem; }
-.admin-countdown { background: var(--pine); border-radius: 18px; padding: 8px 14px; margin: 14px 0; display: flex; justify-content: center; }
-.admin-countdown .countdown { flex: 0 1 420px; max-width: 420px; margin: 0; }
 .overview-kpis { flex-wrap: nowrap; gap: 8px; }
 .overview-kpis > .kpi { flex: 1 1 0; min-width: 0; max-width: none; padding: 10px 6px; }
 .overview-kpis .kpi b { font-size: 1.7rem; }
 .overview-kpis .kpi small, .overview-kpis .kpi span { font-size: .72rem; }
 @media (max-width: 1000px) { .overview-kpis { flex-wrap: wrap; } .overview-kpis > .kpi { flex: 1 1 132px; max-width: 235px; } }
+.cd-chip { display: inline-flex; align-items: center; gap: 6px; margin-top: 4px; padding: 3px 12px; border-radius: 99px; background: var(--pine); color: #fff; font-size: .82rem; line-height: 1.4; font-variant-numeric: lining-nums tabular-nums; }.cd-chip b { color: var(--gold); font-size: .95rem; }.cd-chip-sub { color: #d3eadf; font-size: .74rem; }
+.sponsor-box { position: relative; }.sponsor-pencil { position: absolute; top: 6px; right: 6px; width: 30px; height: 30px; display: grid; place-items: center; border: 0; border-radius: 50%; background: transparent; color: var(--cran-deep); cursor: pointer; }.sponsor-pencil:hover, .sponsor-pencil:focus-visible { background: var(--cran-soft); }.sponsor-pencil svg { width: 16px; height: 16px; }

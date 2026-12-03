@@ -90,7 +90,7 @@ export default function SponsorshipPanel({ id, status, gift, sponsor }: { id: st
           <div className="acts"><button type="submit" className="btn sm" disabled={busy}>{busy ? "Saving…" : "Save"}</button><button type="button" className="btn ghost sm" disabled={busy} onClick={() => { setEditing(false); setErr(""); setForm({ name: sponsor.name, email: sponsor.email, phone: sponsor.phone ?? "" }); }}>Cancel</button></div>
         </form>
       ) : sponsor ? (
-        <div className="sponsor-box"><b>{sponsor.name}</b><span>{sponsor.email}</span><span>{sponsor.phone || "No phone"}</span>{sponsor.adopted && <span className="muted">Adopted {sponsor.adopted}</span>}<div><button type="button" className="item-add" onClick={() => { setForm({ name: sponsor.name, email: sponsor.email, phone: sponsor.phone ?? "" }); setEditing(true); setNote(""); }}>Edit</button></div></div>
+        <div className="sponsor-box"><b>{sponsor.name}</b><span>{sponsor.email}</span><span>{sponsor.phone || "No phone"}</span>{sponsor.adopted && <span className="muted">Adopted {sponsor.adopted}</span>}<button type="button" className="sponsor-pencil" aria-label="Edit sponsor details" title="Edit sponsor details" onClick={() => { setForm({ name: sponsor.name, email: sponsor.email, phone: sponsor.phone ?? "" }); setEditing(true); setNote(""); }}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" /></svg></button></div>
       ) : (
         <div className="sponsor-box"><b>Sponsor TBD</b><span className="muted">Sponsors adopt on the public tree. You can also turn on Sponsored yourself.</span></div>
       )}

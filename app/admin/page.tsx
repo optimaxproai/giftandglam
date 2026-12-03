@@ -5,7 +5,7 @@ import { getCampaign } from "@/lib/campaign";
 import { DRIVE } from "@/lib/drive";
 import { STATUS_LABEL, STATUS_ORDER } from "@/lib/types";
 import { giftCounts } from "@/lib/giftItems";
-import Countdown from "@/components/Countdown";
+import CountdownChip from "@/components/CountdownChip";
 import AdminSearch from "@/components/admin/AdminSearch";
 import CampaignImpact from "@/components/CampaignImpact";
 import {campaignImpact} from "@/lib/campaignImpact";
@@ -35,9 +35,8 @@ export default async function AdminHome() {
 
   return (
     <SiteShell admin>
-      <div className="admin-countdown"><Countdown /></div>
       <div className="page-h">
-        <h2>Drive overview</h2>
+        <div><h2>Drive overview</h2><CountdownChip /></div>
         <div className="acts"><Link href="/admin/households/new" className="btn">+ Add a family</Link><Link href="/admin/households" className="btn ghost">Families</Link><Link href="/admin/children?view=gift" className="btn ghost">By Gift</Link></div>
       </div>
       <AdminSearch />
