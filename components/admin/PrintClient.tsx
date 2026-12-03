@@ -141,7 +141,7 @@ export default function PrintClient({ items, savedStock }: { items: PrintItem[];
   return (
     <div>
       <div className="no-print">
-        <div className="cols" style={{ gridTemplateColumns: "1fr 1fr", alignItems: "start" }}>
+        <div className="cols print-cols">
           <div className="panel">
             <h3 style={{ marginBottom: 8 }}>1. Choose angels</h3>
             <div className="acts" style={{ marginBottom: 10 }}>
@@ -154,13 +154,13 @@ export default function PrintClient({ items, savedStock }: { items: PrintItem[];
             <div className="field"><input type="search" aria-label="Search angels" placeholder="Search child, parent or code" value={search} onChange={(e) => setSearch(e.target.value)} /></div>
             {visible.length === 0 ? <p className="muted">{items.length ? "No matching requests." : "Add a family to get started."}</p> : (
               <div className="tw" style={{ maxHeight: 360, overflowY: "auto" }}>
-                <table>
+                <table className="pick-table">
                   <thead><tr><th></th>{th("angel", "Angel / child")}{th("parent", "Parent")}{th("gender", "Gender")}{th("age", "Age")}{th("status", "Status")}</tr></thead>
                   <tbody>{visible.map((i) => (
                     <tr key={i.id}>
                       <td><input type="checkbox" aria-label={`Select ${i.code || i.name}`} disabled={!printable(i)} checked={printable(i) && picked.has(i.id)} onChange={() => toggle(i.id)} /></td>
                       <td><b>{i.code || "Pending"}</b><br /><span className="muted">{i.name}</span></td><td>{i.family}</td><td>{i.gender}</td><td>{i.age}</td>
-                      <td>{printable(i) ? "Ready to print" : <Link href={`/admin/households/${i.familyId}`}>{DECISION_LABEL[i.decision]} · Review</Link>}</td>
+                      <td>{printable(i) ? "Ready" : <Link href={`/admin/households/${i.familyId}`}>{DECISION_LABEL[i.decision]} · Review</Link>}</td>
                     </tr>))}</tbody>
                 </table>
               </div>
