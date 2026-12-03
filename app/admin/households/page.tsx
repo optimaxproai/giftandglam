@@ -7,6 +7,7 @@ import { requireAdmin } from "@/lib/auth";
 import { getCampaign } from "@/lib/campaign";
 import { ageFlag, DECISION_LABEL, DECISION_PILL, type HouseholdState } from "@/lib/campaign/rules";
 import { reviewMode } from "@/lib/mode";
+import EditPencil from "@/components/EditPencil";
 import { SortLinkTh } from "@/components/SortHeader";
 import { parseSort, sortRows, type SortKey } from "@/lib/sorting";
 
@@ -70,7 +71,7 @@ export default async function Households({ searchParams }: { searchParams: { sta
                   <tr key={k.id} className={i === 0 ? "fam-first" : undefined}>
                     {i === 0 && (
                       <>
-                        <td rowSpan={h.children.length}><Link href={`/admin/households/${h.family.id}`}><b>{h.family.parent_name}</b></Link></td>
+                        <td rowSpan={h.children.length}><Link href={`/admin/households/${h.family.id}`}><b>{h.family.parent_name}</b></Link><EditPencil href={`/admin/households/${h.family.id}`} label={`Edit ${h.family.parent_name}`} /></td>
                         <td rowSpan={h.children.length}>{h.family.phone || "—"}<br /><span className="muted">{h.family.email || ""}</span></td>
                       </>
                     )}

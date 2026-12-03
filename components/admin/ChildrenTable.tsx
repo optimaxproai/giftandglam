@@ -10,6 +10,7 @@ import { giftCounts, giftLabel, GIFT_KIND, type GiftItem } from "@/lib/giftItems
 import StatusButtons from "@/components/admin/StatusButtons";
 import TreeToggle from "@/components/admin/TreeToggle";
 import { DECISION_LABEL, DECISION_PILL } from "@/lib/campaign/rules";
+import EditPencil from "@/components/EditPencil";
 import { useSort } from "@/components/SortHeader";
 import { STATUS_LABEL, type Decision, type Status } from "@/lib/types";
 
@@ -261,6 +262,7 @@ export default function ChildrenTable({ rows, gifts, initialFilter = "" }: { row
                       <span className="child-row-ornament"><Ornament id={row.id} name={row.firstName} photo={row.photo} /></span>
                       <span><b>{row.name}</b><br /><span className="muted">{row.age == null ? "Age unknown" : ageText(row.age, row.ageMonths)}{row.gender && ` · ${row.gender}`}</span></span>
                     </Link>
+                    <EditPencil href={`/admin/children/${row.id}`} label={`Edit ${row.name}`} />
                   </td>
                   <td className="numeric-text">{row.code || "—"}</td>
                   <td>

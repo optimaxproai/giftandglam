@@ -509,3 +509,11 @@ tr.notes-row textarea { display: block; width: 100%; max-width: 100%; min-width:
 .th-sort:focus-visible{outline:2px solid var(--cran);outline-offset:2px;border-radius:4px}
 .sort-arrow{font-size:.7em;opacity:.45}
 .th-sort.on .sort-arrow{opacity:1}
+/* Edit pencil + sponsors on the tree page */
+.edit-pencil{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;color:var(--muted);vertical-align:middle;margin-left:6px}
+.edit-pencil:hover{color:var(--cran);background:var(--line)}
+.edit-pencil:focus-visible{outline:2px solid var(--cran);outline-offset:2px}
+.sponsors-on-tree{margin-bottom:20px}
+.sponsor-list{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:12px}
+.sponsor-list li{border-top:1px solid var(--line);padding-top:10px}
+.sponsor-notes p{white-space:pre-wrap;margin:2px 0 0}

@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { SponsorContact } from "@/lib/sponsorContacts";
 
-function ContactForm({ contact, close }: { contact: SponsorContact | null; close: () => void }) {
+export function ContactForm({ contact, close }: { contact: SponsorContact | null; close: () => void }) {
   const router = useRouter();
   const [links, setLinks] = useState(contact?.links ?? []);
   const [removeFlyer, setRemoveFlyer] = useState(false);
