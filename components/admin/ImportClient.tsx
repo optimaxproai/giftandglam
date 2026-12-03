@@ -7,6 +7,7 @@ import ItemListEditor, { cleanListItems } from "./ItemListEditor";
 import SizeField from "./SizeField";
 import GiftCardEditor from "./GiftCardEditor";
 import { cleanGiftCards, type GiftCard } from "@/lib/giftCards";
+import { ageInputValue, parseAgeInput } from "@/lib/age";
 import {parseHouseholdCsv} from "@/lib/importCsv";
 
 type Kid = {
@@ -109,7 +110,7 @@ function toKid(c: DraftFamily["children"][number], canvases: HTMLCanvasElement[]
     key: `k${++seq}`,
     include: true,
     fullName: c.fullName,
-    age: c.age == null ? "" : String(c.age),
+    age: ageInputValue(c.age, c.ageMonths),
     ageUnsure:!!c.ageUnsure,
     gender: c.gender || "",
     tops: c.tops,
@@ -227,7 +228,7 @@ export default function ImportClient({demo=false}:{demo?:boolean}) {
         family: { parentName: f.parentName, phone: f.phone, email: f.email, story: f.story, source: f.label },
         children: kids.map((k) => ({
           fullName: k.fullName,
-          age: k.age === "" ? null : Number(k.age),
+          ...(() => { const a = parseAgeInput(k.age); return a.ok ? { age: a.age, ageMonths: a.months } : { age: null, ageMonths: null }; })(),
           ageUnsure:k.ageUnsure,
           gender: k.gender || null,
           tops: k.tops,
@@ -316,7 +317,7 @@ export default function ImportClient({demo=false}:{demo?:boolean}) {
                 <label className="check"><input type="checkbox" checked={k.include} onChange={(e) => setKid(f.key, k.key, { include: e.target.checked })} /><span><b>Add {k.fullName || "this child"} to the tree</b></span></label>
                 <div className="three aligned-fields">
                   <div className="field"><label className="lbl">Full name (private)</label><input value={k.fullName} onChange={(e) => setKid(f.key, k.key, { fullName: e.target.value })} /></div>
-                  <div className="field"><label className="lbl">Age <span style={{marginLeft:8}}><input type="checkbox" checked={k.ageUnsure} onChange={e=>setKid(f.key,k.key,{ageUnsure:e.target.checked})}/> Unclear</span></label><input type="number" min={0} max={120} value={k.age} onChange={(e) => setKid(f.key, k.key, { age: e.target.value })} /></div>
+                  <div className="field"><label className="lbl">Age <span style={{marginLeft:8}}><input type="checkbox" checked={k.ageUnsure} onChange={e=>setKid(f.key,k.key,{ageUnsure:e.target.checked})}/> Unclear</span></label><input value={k.age} placeholder="7 or 6 months" onChange={(e) => setKid(f.key, k.key, { age: e.target.value })} /></div>
                   <div className="field"><label className="lbl">Gender</label><select value={k.gender} onChange={(e) => setKid(f.key, k.key, { gender: e.target.value })}><option value="">Not stated</option><option>Girl</option><option>Boy</option><option>Other</option></select></div>
                 </div>
                 <div className="size-fields aligned-fields">

@@ -1,3 +1,4 @@
+import { ageText, ageShort } from "./age";
 import type { ChildRow } from "./types";
 import type { GiftItem } from "./giftItems";
 import { onTree, sponsorChildName } from "./child";
@@ -5,7 +6,7 @@ import { DRIVE, daysUntil } from "./drive";
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 const nm = (c: ChildRow) => { const n = sponsorChildName(c); return n ? ` ${n}` : ""; };
-const who = (c: ChildRow) => [c.age == null ? "" : `${c.age} yrs`, c.gender || ""].filter(Boolean).join(" · ");
+const who = (c: ChildRow) => [c.age == null ? "" : c.age === 0 ? ageText(0, c.age_months) : `${c.age} yrs`, c.gender || ""].filter(Boolean).join(" · ");
 const day = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "America/New_York" });
 
 /**

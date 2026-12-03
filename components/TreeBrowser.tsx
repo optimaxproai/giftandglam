@@ -1,4 +1,5 @@
 "use client";
+import { ageShort } from "@/lib/age";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Ornament } from "./Ornament";
@@ -66,7 +67,7 @@ export default function TreeBrowser({ kids }: { kids: PublicChild[] }) {
               <h3>
                 {c.firstName}
                 <span>
-                  {c.age != null ? `${c.age} · ` : ""}
+                  {c.age != null ? `${ageShort(c.age, c.ageMonths)} · ` : ""}
                   {c.gender || ""}
                 </span>
               </h3>

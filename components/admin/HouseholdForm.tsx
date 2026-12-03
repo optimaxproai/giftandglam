@@ -5,6 +5,7 @@ import ItemListEditor, { cleanListItems } from "./ItemListEditor";
 import SizeField from "./SizeField";
 import GiftCardEditor from "./GiftCardEditor";
 import { cleanGiftCards, type GiftCard } from "@/lib/giftCards";
+import { parseAgeInput } from "@/lib/age";
 
 type Kid = { key: string; name: string; age: string; unsure: boolean; gender: string; tops: string; coatSize: string; bottoms: string; shoes: string; wants: string[]; needs: string[]; faves: string[]; giftCards: GiftCard[]; notes: string };
 const blank = (key = "k0"): Kid => ({ key, name: "", age: "", unsure: false, gender: "", tops: "", coatSize: "", bottoms: "", shoes: "", wants: [], needs: [], faves: [], giftCards: [], notes: "" });
@@ -32,7 +33,7 @@ export default function HouseholdForm({ maxAge, confirmed }: { maxAge: number; c
     if (!parent.name.trim()) return setErr("Add the parent or guardian's name.");
     for (const k of kids) {
       if (!k.name.trim()) return setErr("Every child needs a name.");
-      if (k.age.trim() !== "" && !/^\d{1,3}$/.test(k.age.trim())) return setErr(`${k.name}: the age must be a whole number, or leave it blank if the email does not say.`);
+      { const a = parseAgeInput(k.age); if (!a.ok) return setErr(`${k.name}: ${a.error}`); }
     }
     setBusy(true);
     const res = await fetch("/api/admin/household", {
@@ -40,7 +41,7 @@ export default function HouseholdForm({ maxAge, confirmed }: { maxAge: number; c
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
         action: "enter", parentName: parent.name, phone: parent.phone, email: parent.email, story: parent.story, source: "Printed email",
-        kids: kids.map((k) => ({ fullName: k.name, age: k.age.trim() === "" ? null : Number(k.age), ageUnsure: k.unsure, gender: k.gender || null, tops: k.tops, coatSize: k.coatSize, bottoms: k.bottoms, shoes: k.shoes, wants: cleanListItems(k.wants), needs: cleanListItems(k.needs), faves: cleanListItems(k.faves), giftCards: cleanGiftCards(k.giftCards), notes: k.notes })),
+        kids: kids.map((k) => ({ fullName: k.name, ...(() => { const a = parseAgeInput(k.age); return a.ok ? { age: a.age, ageMonths: a.months } : { age: null, ageMonths: null }; })(), ageUnsure: k.unsure, gender: k.gender || null, tops: k.tops, coatSize: k.coatSize, bottoms: k.bottoms, shoes: k.shoes, wants: cleanListItems(k.wants), needs: cleanListItems(k.needs), faves: cleanListItems(k.faves), giftCards: cleanGiftCards(k.giftCards), notes: k.notes })),
       }),
     });
     const j = await res.json().catch(() => ({}));
@@ -92,7 +93,7 @@ export default function HouseholdForm({ maxAge, confirmed }: { maxAge: number; c
           <h3>Child {i + 1}{kids.length > 1 && <button type="button" className="btn ghost sm" onClick={() => setKids((a) => a.filter((x) => x.key !== k.key))}>Remove</button>}</h3>
           <div className="three aligned-fields">
             <div className="field"><label htmlFor={`n${k.key}`}>Child&apos;s full name (private)</label><input id={`n${k.key}`} value={k.name} onChange={(e) => setKid(k.key, { name: e.target.value })} autoComplete="off" /></div>
-            <div className="field"><div className="age-caption"><label className="lbl" htmlFor={`a${k.key}`}>Age</label><label className="check"><input type="checkbox" checked={k.unsure} onChange={(e) => setKid(k.key, { unsure: e.target.checked })} /><span>Unclear age</span></label></div><input id={`a${k.key}`} inputMode="numeric" value={k.age} onChange={(e) => setKid(k.key, { age: e.target.value })} placeholder="blank if not stated" /></div>
+            <div className="field"><div className="age-caption"><label className="lbl" htmlFor={`a${k.key}`}>Age</label><label className="check"><input type="checkbox" checked={k.unsure} onChange={(e) => setKid(k.key, { unsure: e.target.checked })} /><span>Unclear age</span></label></div><input id={`a${k.key}`} value={k.age} onChange={(e) => setKid(k.key, { age: e.target.value })} placeholder="blank if not stated, or 6 months" /></div>
             <div className="field"><label htmlFor={`g${k.key}`}>Gender</label><select id={`g${k.key}`} value={k.gender} onChange={(e) => setKid(k.key, { gender: e.target.value })}><option value="">Not stated</option><option>Girl</option><option>Boy</option><option>Other</option></select></div>
           </div>
           <div className="size-fields aligned-fields">

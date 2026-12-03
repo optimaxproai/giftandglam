@@ -1,3 +1,4 @@
+import { ageShort } from "./age";
 export type Stock = {
   id: string; name: string; cols: number; rows: number; w: number; h: number;
   left: number; top: number; gapX: number; gapY: number; cutGuides: boolean;
@@ -107,8 +108,8 @@ export function lastName(parent: string | null | undefined): string {
 export type LabelData = { code: string; family: string; gender: string; age: string };
 
 /** Exactly the four things on a label: angel code, parent's last name, gender, age. */
-export function labelData(c: { angel_code: string | null; gender: string | null; age: number | null; family?: { parent_name: string } | null }): LabelData {
-  return { code: c.angel_code || "", family: lastName(c.family?.parent_name), gender: c.gender || "", age: c.age == null ? "" : String(c.age) };
+export function labelData(c: { angel_code: string | null; gender: string | null; age: number | null; age_months?: number | null; family?: { parent_name: string } | null }): LabelData {
+  return { code: c.angel_code || "", family: lastName(c.family?.parent_name), gender: c.gender || "", age: ageShort(c.age, c.age_months) };
 }
 
 /** "Last, First" for a parent or guardian, ignoring suffixes like Jr. A name already written "Last, First" is kept. */

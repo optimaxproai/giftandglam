@@ -1,5 +1,6 @@
 "use client";
 
+import { ageText } from "@/lib/age";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Fragment, useEffect, useRef, useState, useTransition } from "react";
@@ -18,6 +19,7 @@ type Row = {
   photo: boolean;
   code: string | null;
   age: number | null;
+  ageMonths?: number | null;
   gender: string | null;
   familyId: string;
   parent: string;
@@ -251,7 +253,7 @@ export default function ChildrenTable({ rows, gifts, initialFilter = "" }: { row
                   <td>
                     <Link href={`/admin/children/${row.id}`} className="child-row-link">
                       <span className="child-row-ornament"><Ornament id={row.id} name={row.firstName} photo={row.photo} /></span>
-                      <span><b>{row.name}</b><br /><span className="muted">{row.age ?? "Age unknown"}{row.gender && ` · ${row.gender}`}</span></span>
+                      <span><b>{row.name}</b><br /><span className="muted">{row.age == null ? "Age unknown" : ageText(row.age, row.ageMonths)}{row.gender && ` · ${row.gender}`}</span></span>
                     </Link>
                   </td>
                   <td className="numeric-text">{row.code || "—"}</td>

@@ -8,6 +8,8 @@ import { giftCardFields, type GiftCard } from "../giftCards";
 export type KidInput = {
   fullName: string;
   age: number | null;
+  /** 1-11 for a baby (age 0). */
+  ageMonths?: number | null;
   ageUnsure?: boolean;
   gender: "Girl" | "Boy" | "Other" | null;
   tops?: string;
@@ -28,6 +30,12 @@ export type HouseholdInput = { parentName: string; phone?: string; email?: strin
 export type Household = { family: FamilyRow; children: ChildRow[]; state: HouseholdState };
 
 const clean = (s?: string | null) => (s || "").trim();
+/** Months are only for babies: age must be 0 and months 1-11; anything else is stored as null. */
+function monthsFor(age: number | null, months: number | null | undefined, who: string): number | null {
+  if (months == null) return null;
+  if (age !== 0 || !Number.isInteger(months) || months < 1 || months > 11) throw new CampaignError(`${who}: months are only for a baby under 1 year (1 to 11 months).`);
+  return months;
+}
 const nowIso = () => new Date().toISOString();
 
 /** Business rules for running the 2026 campaign. Storage is injected so tests and the review build use memory. */
@@ -57,7 +65,8 @@ export function createCampaign(store: CampaignStore) {
       const fullName = clean(k.fullName);
       if (!fullName) throw new CampaignError("Every child needs a name.");
       if (k.age != null && (!Number.isInteger(k.age) || k.age < 0 || k.age > 120)) throw new CampaignError(`${fullName}: enter an age from 0 to 120, or leave it blank if the email does not say.`);
-      if (existing.some((e) => sameChild(e, { full_name: fullName, age: k.age })) || kids.some((e) => sameChild(e, { full_name: fullName, age: k.age }))) {
+      const months = monthsFor(k.age, k.ageMonths, fullName);
+      if (existing.some((e) => sameChild(e, { full_name: fullName, age: k.age, age_months: months })) || kids.some((e) => sameChild(e, { full_name: fullName, age: k.age, age_months: months }))) {
         skipped.push(fullName);
         continue;
       }
@@ -66,6 +75,7 @@ export function createCampaign(store: CampaignStore) {
         full_name: fullName,
         first_name: firstName(fullName),
         age: k.age,
+        age_months: months,
         age_uncertain: k.age != null && !!k.ageUnsure,
         gender: k.gender,
         tops: clean(k.tops) || null,
@@ -128,12 +138,13 @@ export function createCampaign(store: CampaignStore) {
     }
   }
 
-  async function setAge(childId: string, age: number | null, unsure: boolean, by?: string) {
+  async function setAge(childId: string, age: number | null, unsure: boolean, by?: string, ageMonths?: number | null) {
     if (age != null && (!Number.isInteger(age) || age < 0 || age > 120)) throw new CampaignError("Enter an age from 0 to 120.");
+    const months = monthsFor(age, ageMonths, "This child");
     const c = await find(childId);
     const { maxAge } = await store.getSettings();
     if (c.approved && age != null && age > maxAge) throw new CampaignError("Unpublish this angel before changing the age to one over the limit.", "conflict");
-    await store.patchChild(childId, { age, age_uncertain: age != null && unsure });
+    await store.patchChild(childId, { age, age_months: months, age_uncertain: age != null && unsure });
     if (!c.approved) {
       const e = entryDecision(age, maxAge);
       if (e.decision === "set_aside" && ["pending", "approved", "needs_info"].includes(c.decision)) await store.patchChild(childId, { decision: "set_aside", decision_reason: e.reason, set_aside_code: "over_age", decided_at: nowIso(), decided_by: by ?? null });

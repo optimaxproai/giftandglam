@@ -23,6 +23,8 @@ export type ChildRow = {
   full_name: string;
   first_name: string;
   age: number | null;
+  /** 1-11 when age is 0 (a baby); null otherwise. */
+  age_months?: number | null;
   gender: string | null;
   tops: string | null;
   coat_size?: string | null;
@@ -62,6 +64,7 @@ export type PublicChild = {
   no: number;
   firstName: string;
   age: number | null;
+  ageMonths?: number | null;
   gender: string | null;
   tops: string | null;
   coat_size?: string | null;
@@ -76,7 +79,7 @@ export type PublicChild = {
   available: boolean;
   status: Status;
   hasPhoto: boolean;
-  siblings: { id: string; firstName: string; age: number | null; available: boolean }[];
+  siblings: { id: string; firstName: string; age: number | null; ageMonths?: number | null; available: boolean }[];
   /** The public label for this angel. Sponsors never see a name. */
   code: string;
 };

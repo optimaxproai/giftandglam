@@ -7,11 +7,13 @@ import ItemListEditor, { cleanListItems } from "./ItemListEditor";
 import SizeField from "./SizeField";
 import GiftCardEditor from "./GiftCardEditor";
 import { cleanGiftCards, type GiftCard } from "@/lib/giftCards";
+import { AGE_HINT, ageInputValue, parseAgeInput } from "@/lib/age";
 
 export type EditChild = {
   id: string;
   fullName: string;
   age: number | null;
+  ageMonths?: number | null;
   gender: string | null;
   tops: string;
   coatSize: string;
@@ -39,11 +41,15 @@ export default function ChildEditor({ child, family }: { child: EditChild; famil
   const [c, setC] = useState(child);
   const [f, setF] = useState(family);
   const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null);
+  const [ageIn, setAgeIn] = useState(ageInputValue(child.age, child.ageMonths));
   const [busy, setBusy] = useState(false);
   const [ver, setVer] = useState(0);
   const set = (p: Partial<typeof c>) => setC((x) => ({ ...x, ...p }));
 
   async function save() {
+    const a = parseAgeInput(ageIn);
+    if (!a.ok) { setMsg({ ok: false, t: a.error }); return; }
+    const ageChanged = a.age !== (child.age ?? null) || a.months !== (child.ageMonths ?? null);
     setBusy(true);
     setMsg(null);
     const err = await post({
@@ -51,7 +57,8 @@ export default function ChildEditor({ child, family }: { child: EditChild; famil
       id: child.id,
       patch: {
         full_name: c.fullName,
-        age: c.age === child.age ? undefined : c.age,
+        age: ageChanged ? a.age : undefined,
+        ageMonths: ageChanged ? a.months : undefined,
         gender: c.gender || null,
         tops: c.tops || null,
         coat_size: c.coatSize || null,
@@ -105,7 +112,7 @@ export default function ChildEditor({ child, family }: { child: EditChild; famil
         <p className="muted" style={{ fontSize: ".85rem", marginBottom: 10 }}>Photos are only ever shown to organizers. Decisions and publishing are on the family page.</p>
         <div className="three aligned-fields">
           <div className="field"><label className="lbl" htmlFor="fn">Full name (private)</label><input id="fn" value={c.fullName} onChange={(e) => set({ fullName: e.target.value })} /></div>
-          <div className="field"><label className="lbl" htmlFor="ag">Age</label><input id="ag" type="number" min={0} max={21} value={c.age ?? ""} onChange={(e) => set({ age: e.target.value === "" ? null : Number(e.target.value) })} /></div>
+          <div className="field"><label className="lbl" htmlFor="ag">Age</label><input id="ag" value={ageIn} onChange={(e) => setAgeIn(e.target.value)} placeholder={AGE_HINT} /></div>
           <div className="field"><label className="lbl" htmlFor="gd">Gender</label><select id="gd" value={c.gender || ""} onChange={(e) => set({ gender: e.target.value })}><option value="">Not stated</option><option>Girl</option><option>Boy</option><option>Other</option></select></div>
         </div>
         <div className="size-fields aligned-fields">

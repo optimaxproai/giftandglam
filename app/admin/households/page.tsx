@@ -1,3 +1,4 @@
+import { ageShort } from "@/lib/age";
 import Link from "next/link";
 import { SiteShell } from "@/components/Festive";
 import ResetCampaign from "@/components/admin/ResetCampaign";
@@ -58,7 +59,7 @@ export default async function Households({ searchParams }: { searchParams: { sta
                         <td rowSpan={h.children.length}>{h.family.phone || "—"}<br /><span className="muted">{h.family.email || ""}</span></td>
                       </>
                     )}
-                    <td>{k.first_name} <span className="muted">({k.age ?? "no age"})</span></td>
+                    <td>{k.first_name} <span className="muted">({k.age == null ? "no age" : ageShort(k.age, k.age_months)})</span></td>
                     <td><span className={`pill ${DECISION_PILL[k.decision]}`}>{DECISION_LABEL[k.decision]}</span></td>
                     <td>
                       {f && k.decision !== "set_aside" ? <span className="pill late">{FLAG[f]}</span> : <span className="muted">—</span>}

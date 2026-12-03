@@ -1,3 +1,4 @@
+import { ageShort } from "./age";
 import type { ChildRow } from "./types";
 import { STATUS_LABEL } from "./types";
 import { onTree } from "./child";
@@ -65,7 +66,7 @@ export function searchAdmin(rawQ: string, data: { children: ChildRow[]; offers: 
     if (!matches(q, text)) continue;
     const wish = [...c.needs, ...c.wants].filter((w) => matches(q, w)).slice(0, 2);
     const badge = onTree(c) ? STATUS_LABEL[c.status] : DECISION_LABEL[c.decision];
-    add({ kind: "child", title: `${c.first_name}${c.angel_code ? ` · ${c.angel_code}` : ""}`, sub: [c.age == null ? "" : String(c.age), c.gender || "", c.family ? `Family: ${c.family.parent_name}` : "", wish.length ? `Wants: ${wish.join(", ")}` : ""].filter(Boolean).join(" · "), badge, tone: c.status === "available" ? "" : "gold", href: `/admin/children/${c.id}` });
+    add({ kind: "child", title: `${c.first_name}${c.angel_code ? ` · ${c.angel_code}` : ""}`, sub: [ageShort(c.age, c.age_months), c.gender || "", c.family ? `Family: ${c.family.parent_name}` : "", wish.length ? `Wants: ${wish.join(", ")}` : ""].filter(Boolean).join(" · "), badge, tone: c.status === "available" ? "" : "gold", href: `/admin/children/${c.id}` });
   }
 
   for (const kids of Array.from(sponsors.values())) {

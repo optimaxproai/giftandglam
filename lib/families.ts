@@ -15,8 +15,8 @@ export function firstName(full: string): string {
 
 /** Two requests describe the same child when first name and age match inside one family. */
 export function sameChild(
-  a: { full_name: string; age: number | null },
-  b: { full_name: string; age: number | null },
+  a: { full_name: string; age: number | null; age_months?: number | null },
+  b: { full_name: string; age: number | null; age_months?: number | null },
 ): boolean {
-  return firstName(a.full_name).toLowerCase() === firstName(b.full_name).toLowerCase() && (a.age ?? null) === (b.age ?? null);
+  return firstName(a.full_name).toLowerCase() === firstName(b.full_name).toLowerCase() && (a.age ?? null) === (b.age ?? null) && (a.age_months ?? null) === (b.age_months ?? null);
 }

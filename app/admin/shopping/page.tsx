@@ -1,3 +1,4 @@
+import { ageText, ageShort } from "@/lib/age";
 import Link from "next/link";
 import { SiteShell } from "@/components/Festive";
 import PrintButton from "@/components/admin/PrintButton";
@@ -35,7 +36,7 @@ export default async function Shopping({ searchParams }: { searchParams?: { scop
             return (
               <section key={k.id} className="shop-angel">
                 <h3>{k.angel_code} · {(k.first_name || "").trim().split(/\s+/)[0]}<span className={`shop-badge ${donorDone ? "" : "wait"}`}>{donorDone ? "Donor finished" : "Donor still shopping"}</span></h3>
-                <div className="meta">{[k.age == null ? "" : `${k.age} years old`, k.gender || ""].filter(Boolean).join(" · ")}{sizes ? ` · ${sizes}` : ""} · {bought} of {total} bought</div>
+                <div className="meta">{[k.age == null ? "" : ageText(k.age, k.age_months), k.gender || ""].filter(Boolean).join(" · ")}{sizes ? ` · ${sizes}` : ""} · {bought} of {total} bought</div>
                 <ul>{open.map((g) => <li key={g.id}><span>{giftLabel(g)} <span className="kind">{GIFT_KIND[g.kind]}</span></span></li>)}</ul>
               </section>
             );

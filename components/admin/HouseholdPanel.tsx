@@ -1,10 +1,11 @@
 "use client";
+import { ageInputValue, ageShort, parseAgeInput } from "@/lib/age";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 export type PChild = {
-  id: string; name: string; code: string | null; age: number | null; ageUnsure: boolean; ageFlag: "missing" | "uncertain" | "over_age" | null;
+  id: string; name: string; code: string | null; age: number | null; ageMonths?: number | null; ageUnsure: boolean; ageFlag: "missing" | "uncertain" | "over_age" | null;
   gender: string | null; decision: string; decisionLabel: string; pill: string; reason: string | null; published: boolean;
   wants: string[]; needs: string[]; sizes: string; status: string;
 };
@@ -23,7 +24,7 @@ export default function HouseholdPanel({ family, kids, maxAge }: { family: PFami
   const [msg, setMsg] = useState<{ ok: boolean; t: string; child?: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [reason, setReason] = useState<Record<string, string>>({});
-  const [ageIn, setAgeIn] = useState<Record<string, string>>(() => Object.fromEntries(kids.map((k) => [k.id, k.age == null ? "" : String(k.age)])));
+  const [ageIn, setAgeIn] = useState<Record<string, string>>(() => Object.fromEntries(kids.map((k) => [k.id, ageInputValue(k.age, k.ageMonths)])));
   const [fam, setFam] = useState(family);
 
   async function run(body: unknown, ok: string, child?: string) {
@@ -64,7 +65,7 @@ export default function HouseholdPanel({ family, kids, maxAge }: { family: PFami
                 {k.ageFlag && <span className="pill late">{FLAG[k.ageFlag]}</span>}
               </div>
             </div>
-            <p className="muted" style={{ fontSize: ".88rem" }}>{k.gender || "Gender not stated"} · age {k.age ?? "not stated"} · {k.sizes || "no sizes"}</p>
+            <p className="muted" style={{ fontSize: ".88rem" }}>{k.gender || "Gender not stated"} · age {k.age == null ? "not stated" : ageShort(k.age, k.ageMonths)} · {k.sizes || "no sizes"}</p>
             {k.reason && <p style={{ margin: "6px 0", fontSize: ".9rem" }}><b>Reason on record:</b> {k.reason}</p>}
             <div className="two" style={{ margin: "8px 0", fontSize: ".88rem" }}>
               <div><b>Wants</b><ul className="list">{k.wants.length ? k.wants.map((w) => <li key={w}>{w}</li>) : <li className="muted">None listed</li>}</ul></div>
@@ -74,8 +75,8 @@ export default function HouseholdPanel({ family, kids, maxAge }: { family: PFami
             <div className="field" style={{ maxWidth: 360 }}>
               <label className="lbl" htmlFor={`age-${k.id}`}>Age</label>
               <div className="acts">
-                <input id={`age-${k.id}`} style={{ width: 90 }} inputMode="numeric" value={ageIn[k.id]} onChange={(e) => setAgeIn({ ...ageIn, [k.id]: e.target.value })} disabled={locked} />
-                <button className="btn sm ghost" disabled={busy || locked} onClick={() => run({ action: "set_age", childId: k.id, age: ageIn[k.id].trim() === "" ? null : Number(ageIn[k.id]) }, "Age saved. The season limit was checked.", k.id)}>Save age</button>
+                <input id={`age-${k.id}`} style={{ width: 120 }} placeholder="7 or 6 months" value={ageIn[k.id]} onChange={(e) => setAgeIn({ ...ageIn, [k.id]: e.target.value })} disabled={locked} />
+                <button className="btn sm ghost" disabled={busy || locked} onClick={() => { const a = parseAgeInput(ageIn[k.id]); if (!a.ok) { alert(a.error); return; } run({ action: "set_age", childId: k.id, age: a.age, ageMonths: a.months }, "Age saved. The season limit was checked.", k.id); }}>Save age</button>
                 {k.ageFlag === "uncertain" && <button className="btn sm green" disabled={busy} onClick={() => run({ action: "confirm_age", childId: k.id }, "Age confirmed.", k.id)}>Age is confirmed</button>}
               </div>
               <small>Season limit: {maxAge}. Saving an age over it sets the child aside.</small>

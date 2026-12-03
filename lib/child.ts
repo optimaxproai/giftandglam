@@ -14,13 +14,14 @@ export function toPublic(c: ChildRow, all: ChildRow[]): PublicChild {
   const gifts = readGiftCards(c);
   const siblings = all
     .filter((s) => s.family_id === c.family_id && s.id !== c.id && onTree(s))
-    .map((s) => ({ id: s.id, firstName: s.angel_code || "", age: s.age, available: s.status === "available" }));
+    .map((s) => ({ id: s.id, firstName: s.angel_code || "", age: s.age, ageMonths: s.age_months ?? null, available: s.status === "available" }));
   return {
     id: c.id,
     no: c.no,
     code,
     firstName: code, // components that print firstName show the code: names never reach the public
     age: c.age,
+    ageMonths: c.age_months ?? null,
     gender: c.gender,
     tops: c.tops,
     coat_size: c.coat_size ?? null,
