@@ -10,7 +10,7 @@ describe("adoption email", () => {
     const html = adoptionEmailHtml({ firstName: "Pat", c, link: "https://example.test/mine/abc" });
     expect(html).toContain("Hi Pat,");
     expect(html).toContain("G26-001");
-    expect(html).toContain("4960 Redan Road, Suite F");
+    expect(html).toContain("4960 Redan Road, Suite F, Stone Mountain, GA 30088");
     expect(html).toContain("M–S 9:00 AM – 7:00 PM");
     expect(html).toContain("December 8th (12/8/26)");
     expect(html).toContain("https://example.test/mine/abc");
