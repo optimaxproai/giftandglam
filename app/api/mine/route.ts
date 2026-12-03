@@ -25,8 +25,9 @@ export async function POST(req: Request) {
     if (sponsor && row) {
       const items = await store.listGiftItems([row.id]);
       const m = thankYouMail({ sponsorName: sponsor.name, row, items, link: sponsorLink(parsed.data.token) });
-      await sendSponsorMail(sponsor.email, m.subject, m.text, m.html);
+      const status = await sendSponsorMail(sponsor.email, m.subject, m.text, m.html);
+      if (status !== "sent") console.warn(`[done-shopping] thank-you email not sent (${status}) for angel ${row.angel_code}`);
     }
-  } catch { /* thank-you email is best effort */ }
+  } catch (e) { console.error("[done-shopping] thank-you email failed", e instanceof Error ? e.message : e); /* best effort: never blocks Done shopping */ }
   return NextResponse.json({ ok: true });
 }
