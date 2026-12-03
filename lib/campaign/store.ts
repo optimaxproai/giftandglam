@@ -44,6 +44,7 @@ export interface CampaignStore {
   createDonationOffer(input:DonationOfferInput): Promise<void>;
   listDonationOffers():Promise<DonationOffer[]>;
   updateDonationOffer(id:string,patch:DonationOfferUpdate):Promise<boolean>;
+  editDonationOffer(id:string,input:DonationOfferInput):Promise<boolean>;
   mineAction(a: { token: string; childId: string; action: "bought" | "release" }): Promise<boolean>;
 }
 
@@ -197,6 +198,7 @@ export function createMemoryStore(state: MemState = emptyState(), newRecordId = 
     },
     async createDonationOffer(input){state.donationOffers.push({...input,id:randomUUID(),status:"pending",created_at:nowIso(),received_cents:null,organizer_notes:""});},
     async listDonationOffers(){return clone(state.donationOffers).reverse();},
+    async editDonationOffer(id,input){const d=state.donationOffers.find(d=>d.id===id);if(!d)return false;Object.assign(d,input);if(input.purpose==="other")d.received_cents=null;return true;},
     async updateDonationOffer(id,patch){const d=state.donationOffers.find(d=>d.id===id);if(!d||d.purpose==="other"&&patch.received_cents!==null)return false;Object.assign(d,patch);return true;},
     async mineAction({ token, childId, action }) {
       const sp = [...state.sponsors.values()].find((s) => s.token === token);
@@ -335,6 +337,7 @@ export function createSupabaseStore(): CampaignStore {
     },
     async createDonationOffer(input){ok(await db().from("donation_offers").insert(input));},
     async listDonationOffers(){const result:DonationOffer[]=[];for(let offset=0;;offset+=500){const rows=(ok(await db().from("donation_offers").select("*").order("created_at",{ascending:false}).order("id").range(offset,offset+499))||[]) as DonationOffer[];result.push(...rows);if(rows.length<500)break;}return result;},
+    async editDonationOffer(id,input){const rows=ok(await db().from("donation_offers").update(input.purpose==="other"?{...input,received_cents:null}:input).eq("id",id).select("id"));return !!rows?.length;},
     async updateDonationOffer(id,patch){const rows=ok(await db().from("donation_offers").update(patch).eq("id",id).select("id"));return !!rows?.length;},
     async mineAction({ token, childId, action }) {
       const sp = ok(await db().from("sponsors").select("id").eq("token", token).maybeSingle()) as { id: string } | null;
