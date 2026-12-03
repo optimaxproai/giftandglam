@@ -533,13 +533,13 @@ tr.notes-row textarea { display: block; width: 100%; max-width: 100%; min-width:
 .print-cols>.panel:first-child{grid-column:1/-1}
 @media (max-width:760px){.cols.print-cols{grid-template-columns:1fr}}
 
-/* New label designs: Merry Christmas Santa, Holiday Hugs, Bright Lights, Name Monogram */
+/* New label designs: Merry Christmas Santa, Holiday Hugs, Bright Lights */
 .lab-art { position: absolute; top: 6%; bottom: 6%; left: 3%; width: 46%; background-position: center; background-repeat: no-repeat; border-radius: .07in; border: .02in solid #fff; }
-.lab.d-santa, .lab.d-hugs, .lab.d-lights, .lab.d-monogram { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-.lab.d-santa .lab-body::before, .lab.d-hugs .lab-body::before, .lab.d-lights .lab-body::before, .lab.d-monogram .lab-body::before { display: none; }
-.lab.d-santa .c::before, .lab.d-santa .c::after, .lab.d-hugs .c::before, .lab.d-hugs .c::after, .lab.d-lights .c::before, .lab.d-lights .c::after { content: none; }
-.lab.d-santa .lab-band, .lab.d-hugs .lab-band { display: none; }
-.lab.d-santa .lab-body, .lab.d-hugs .lab-body { margin-left: 50%; padding: .04in .1in .04in .02in; }
+.lab.d-santa, .lab.d-hugs, .lab.d-lights  { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.lab.d-santa .lab-body::before, .lab.d-hugs .lab-body::before, .lab.d-sleigh .lab-body::before, .lab.d-knit .lab-body::before, .lab.d-angel .lab-body::before, .lab.d-lights .lab-body::before { display: none; }
+.lab.d-santa .c::before, .lab.d-santa .c::after, .lab.d-hugs .c::before, .lab.d-hugs .c::after, .lab.d-lights .c::before, .lab.d-lights .c::after, .lab.d-sleigh .c::before, .lab.d-sleigh .c::after, .lab.d-knit .c::before, .lab.d-knit .c::after, .lab.d-angel .c::before, .lab.d-angel .c::after { content: none; }
+.lab.d-santa .lab-band, .lab.d-hugs .lab-band, .lab.d-sleigh .lab-band, .lab.d-knit .lab-band, .lab.d-angel .lab-band { display: none; }
+.lab.d-santa .lab-body, .lab.d-hugs .lab-body, .lab.d-sleigh .lab-body, .lab.d-knit .lab-body, .lab.d-angel .lab-body { margin-left: 50%; padding: .02in .1in .02in .02in; }
 .lab.d-santa { background: linear-gradient(160deg, #0f6b78, #093f4a); border: .05in solid #e6b440; border-radius: .08in; }
 .lab.d-santa .lab-art { background-image: url(/label-art/santa.webp); background-size: cover; }
 .lab.d-santa .greet { font-family: var(--font-playfair), Georgia, serif; font-style: italic; font-weight: 700; color: #f4cf6a; }
@@ -550,8 +550,26 @@ tr.notes-row textarea { display: block; width: 100%; max-width: 100%; min-width:
 .lab.d-lights { background: var(--f); border-radius: .12in; }
 .lab.d-lights .lab-band { height: .22in; background: radial-gradient(circle at .1in .11in, #ffe600 0 .055in, transparent .065in) 0 0 / .4in .22in, radial-gradient(circle at .3in .11in, #00e5ff 0 .055in, transparent .065in) 0 0 / .4in .22in; }
 .lab.d-lights .n { color: #fff; } .lab.d-lights .c { color: #fff6a8; } .lab.d-lights .m { color: #fff; }
-.lab.d-monogram { background: #fffdf8; border: .04in solid var(--f); border-radius: .1in; }
-.lab .mono-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-.lab.d-santa::after { content: ""; position: absolute; inset: .07in; border: .012in dashed #f2c14e; border-radius: .06in; pointer-events: none; }
+.lab.d-santa::after { display: none; content: ""; position: absolute; inset: .07in; border: .012in dashed #f2c14e; border-radius: .06in; pointer-events: none; }
 .lab .n { font-weight: 700; }
 .lab .greet { margin-bottom: .05in; }
+
+/* Parent's name pinned to the very top, bags to the very bottom, child's name centered between */
+.lab-body { justify-content: space-between; }
+.lab-body .mid { display: flex; flex-direction: column; align-items: center; max-width: 100%; }
+.lab-body .n { padding-top: .02in; line-height: 1.1; }
+.lab-body .m { padding-bottom: .01in; }
+.lab.d-santa .greet, .lab.d-sleigh .greet { margin-bottom: .02in; }
+/* Santa's Sleigh (navy, gold and cream) */
+.lab.d-sleigh { background: #030d36; border: .04in solid #d9a93c; border-radius: .08in; }
+.lab.d-sleigh .lab-art { background-image: url(/label-art/sleigh.webp); background-size: cover; border-color: #d9a93c; }
+.lab.d-sleigh .greet { font-family: var(--font-playfair), Georgia, serif; font-style: italic; font-weight: 700; color: #f4cf6a; }
+.lab.d-sleigh .n { color: #f3ecd8; } .lab.d-sleigh .c { color: #ffd97a; } .lab.d-sleigh .m { color: #e8e3d2; }
+/* Knit Snowman Kids (lavender with plum text) */
+.lab.d-knit { background: #b998cf; border: .04in solid #fff; border-radius: .1in; }
+.lab.d-knit .lab-art { background-image: url(/label-art/knit.webp); background-size: cover; border-color: #fff; }
+.lab.d-knit .n { color: #3d1a5c; } .lab.d-knit .c { color: #fff; text-shadow: 0 .01in 0 #5a2d82, 0 0 .04in #5a2d82; } .lab.d-knit .m { color: #2e1347; }
+/* Angel Snowman (white with a blue and lavender frame) */
+.lab.d-angel { background: #fff; border: .04in solid #8da6db; border-radius: .1in; }
+.lab.d-angel .lab-art { background-image: url(/label-art/angel.webp); background-size: cover; border-color: #fff; }
+.lab.d-angel .n { color: #3b4f9a; } .lab.d-angel .c { color: #6a49b0; } .lab.d-angel .m { color: #34406e; }

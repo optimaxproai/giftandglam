@@ -24,8 +24,10 @@ const DESIGNS: { id: Design; name: string; note: string }[] = [
   { id: "family", name: "Unique family color label", note: "Each family gets its own color; siblings match." },
   { id: "santa", name: "Merry Christmas Santa", note: "Mr. & Mrs. Claus on deep teal with a gold frame." },
   { id: "hugs", name: "Holiday Hugs", note: "Two kids in Santa hats on an icy winter label." },
+  { id: "sleigh", name: "Santa's Sleigh", note: "Black Santa and his reindeer on navy with gold." },
+  { id: "knit", name: "Knit Snowman Kids", note: "Two kids building a cozy knit snowman on lavender." },
+  { id: "angel", name: "Angel Snowman", note: "An angel snowman in a winter village, white with a snowflake frame." },
   { id: "lights", name: "Bright Lights", note: "Each family's bright color with a string of Christmas lights." },
-  { id: "monogram", name: "Name Monogram", note: "The child's initial in the family color, a Santa hat, and the child's name in a fun font." },
 ];
 /** Twelve colors that look different on paper and in print. Families past twelve start over; the last name is always printed. */
 const FAMILY_COLORS = ["#b01c3a", "#14573a", "#7a3fa0", "#d9822b", "#1f6fb2", "#0e8a8a", "#c2185b", "#6b7d1a", "#8b4a2b", "#4d4d9f", "#b98500", "#455a64"];
@@ -35,7 +37,7 @@ const SAMPLE = { parent: "Sample, Pat", child: "Taylor" };
 function Thumb({ design }: { design: Design }) {
   return (
     <div className="design-thumb" aria-hidden="true">
-      <div className={`lab d-${design}`} style={{ ["--f" as string]: FAMILY_COLORS[0], position: "relative", width: "2.6in", height: design === "monogram" ? "1.37in" : "1.3in" }}>
+      <div className={`lab d-${design}`} style={{ ["--f" as string]: FAMILY_COLORS[0], position: "relative", width: "2.6in", height: "1.3in" }}>
         <LabelFace design={design} parent={SAMPLE.parent} child={SAMPLE.child} f={{ c: 22, l: 8 }} />
       </div>
     </div>
