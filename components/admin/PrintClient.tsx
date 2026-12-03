@@ -3,6 +3,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSort } from "@/components/SortHeader";
+import LabelFace, { FAMILY_DESIGNS, type Design } from "@/components/admin/LabelFace";
 import { DECISION_LABEL } from "@/lib/campaign/rules";
 import type { Decision } from "@/lib/types";
 import { CARDSTOCK, DEFAULT_CUSTOM_LAYOUT, STOCKS, customStock, defaultStock, paginate, stockById, type CustomLabelLayout, type LabelStockSetting, type Stock } from "@/lib/print";
@@ -16,12 +17,15 @@ const PAPER_SIZES = [
   { id: "a4", name: "A4 (210 × 297 mm)", width: 210 / 25.4, height: 297 / 25.4 },
 ];
 
-type Design = "woven" | "candy" | "night" | "family";
 const DESIGNS: { id: Design; name: string; note: string }[] = [
   { id: "woven", name: "Woven Festive", note: "Zigzag woven bands in cranberry, gold and green." },
   { id: "candy", name: "Candy Cane & Holly", note: "Red and white candy-cane border with holly corners." },
   { id: "night", name: "Gold Star Night", note: "Deep green with a gold frame and stars. Uses more ink." },
   { id: "family", name: "Unique family color label", note: "Each family gets its own color; siblings match." },
+  { id: "santa", name: "Merry Christmas Santa", note: "Mr. & Mrs. Claus on deep teal with a gold frame." },
+  { id: "hugs", name: "Holiday Hugs", note: "Two kids in Santa hats on an icy winter label." },
+  { id: "lights", name: "Bright Lights", note: "Each family's bright color with a string of Christmas lights." },
+  { id: "monogram", name: "Name Monogram", note: "The child's initial in the family color, a Santa hat, and the child's name in a fun font." },
 ];
 /** Twelve colors that look different on paper and in print. Families past twelve start over; the last name is always printed. */
 const FAMILY_COLORS = ["#b01c3a", "#14573a", "#7a3fa0", "#d9822b", "#1f6fb2", "#0e8a8a", "#c2185b", "#6b7d1a", "#8b4a2b", "#4d4d9f", "#b98500", "#455a64"];
@@ -31,14 +35,8 @@ const SAMPLE = { parent: "Sample, Pat", child: "Taylor" };
 function Thumb({ design }: { design: Design }) {
   return (
     <div className="design-thumb" aria-hidden="true">
-      <div className={`lab d-${design}`} style={{ ["--f" as string]: FAMILY_COLORS[0], position: "relative", width: "2.6in", height: "1.3in" }}>
-        <div className="lab-band" />
-        <div className="lab-body">
-          <div className="n" style={{ fontSize: "16pt" }}>{SAMPLE.parent}</div>
-          <div className="c" style={{ fontSize: "21pt" }}>{SAMPLE.child}</div>
-          <div className="m" style={{ fontSize: "9pt" }}><span className="blank" /> of <span className="blank" /> bags</div>
-        </div>
-        <div className="lab-band" />
+      <div className={`lab d-${design}`} style={{ ["--f" as string]: FAMILY_COLORS[0], position: "relative", width: "2.6in", height: design === "monogram" ? "1.37in" : "1.3in" }}>
+        <LabelFace design={design} parent={SAMPLE.parent} child={SAMPLE.child} f={{ c: 22, l: 8 }} />
       </div>
     </div>
   );
@@ -71,7 +69,7 @@ export default function PrintClient({ items, savedStock }: { items: PrintItem[];
   useEffect(() => {
     try {
       const v = window.localStorage.getItem(DESIGN_KEY);
-      if (v === "woven" || v === "candy" || v === "night" || v === "family") setDesign(v);
+      if (DESIGNS.some((d) => d.id === v)) setDesign(v as Design);
     } catch { /* a blocked browser store just means the default design */ }
   }, []);
   const pickDesign = (d: Design) => {
@@ -180,7 +178,7 @@ export default function PrintClient({ items, savedStock }: { items: PrintItem[];
                 </button>
               ))}
             </div>
-            {design === "family" && <p className="muted" style={{ marginTop: 8, fontSize: ".85rem" }}>Siblings share a color. With more than 12 families the colors start over, and every label still shows the last name.</p>}
+            {FAMILY_DESIGNS.includes(design) && <p className="muted" style={{ marginTop: 8, fontSize: ".85rem" }}>Siblings share a color. With more than 12 families the colors start over, and every label still shows the parent&apos;s name.</p>}
           </div>
 
           <div className="panel">
@@ -237,7 +235,7 @@ export default function PrintClient({ items, savedStock }: { items: PrintItem[];
       </div>
 
       {stock?.page && <style>{`@media print { @page { size: ${stock.page.width}in ${stock.page.height}in; margin: 0; } }`}</style>}
-      {design === "family" && chosen.length > 0 && (
+      {FAMILY_DESIGNS.includes(design) && chosen.length > 0 && (
         <div className="no-print family-legend" aria-label="Family colors">
           {[...new Map(chosen.map((i) => [i.familyId, i])).values()].map((i) => (
             <span key={i.familyId}><i style={{ background: familyColor.get(i.familyId) }} />{i.family || "Family"}</span>
@@ -255,13 +253,7 @@ export default function PrintClient({ items, savedStock }: { items: PrintItem[];
                   left: `${left}in`, top: `${top}in`, width: `${stock.w}in`, height: `${stock.h}in`,
                   ...(stock.page ? { padding: `${Math.min(0.08, stock.h * 0.05)}in ${Math.min(0.14, stock.w * 0.05)}in`, overflowWrap: "anywhere" } : {}),
                 }}>
-                  <div className="lab-band" aria-hidden="true" />
-                  <div className="lab-body">
-                    <div className="n" style={{ fontSize: `${f.c * 0.7 * Math.min(1, 16 / Math.max((item.parent || item.family || "").length, 8))}pt` }}>{item.parent || item.family || "Family"}</div>
-                    <div className="c" style={{ fontSize: `${f.c * 0.95 * Math.min(1, 11 / Math.max((item.first || "").length, 6))}pt` }}>{item.first}</div>
-                    <div className="m" style={{ fontSize: `${f.l * 1.15}pt` }}><span className="blank" /> of <span className="blank" /> bags</div>
-                  </div>
-                  <div className="lab-band" aria-hidden="true" />
+                  <LabelFace design={design} parent={item.parent || item.family} child={item.first} f={f} />
                 </div>
               );
             })}
