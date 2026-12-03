@@ -62,7 +62,7 @@ export default async function AdminChild({ params }: { params: { id: string } })
             )}
             {fam && <p className="muted" style={{ marginTop: 10, fontSize: ".8rem" }}>Received {new Date(fam.created_at).toLocaleDateString()}{fam.source_label ? ` from ${fam.source_label}` : ""}</p>}
           </div>
-          <SponsorshipPanel id={c.id} status={c.status} gift={c.gift_card_status as "none" | "pledged" | "received"} sponsor={c.sponsor ? { name: displaySponsorName(c.sponsor, donors).name, email: c.sponsor.email, phone: c.sponsor.phone, adopted: c.claimed_at ? new Date(c.claimed_at).toLocaleDateString() : null } : null} />
+          <SponsorshipPanel id={c.id} status={c.status} gift={c.gift_card_status as "none" | "pledged" | "received"} sponsor={c.sponsor ? { id: c.sponsor.id, name: displaySponsorName(c.sponsor, donors).name, email: c.sponsor.email, phone: c.sponsor.phone, adopted: c.claimed_at ? new Date(c.claimed_at).toLocaleDateString() : null } : null} />
           {readGiftCards(c).length > 0 && <div className="panel"><h3 style={{ marginBottom: 6 }}>Gift cards requested</h3><ul className="list">{readGiftCards(c).map((gift, i) => <li key={i}>${gift.amount} {gift.store}</li>)}</ul></div>}
         </div>
       </div>
