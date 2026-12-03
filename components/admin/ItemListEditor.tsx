@@ -1,6 +1,13 @@
 "use client";
 
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useId, useLayoutEffect, useRef } from "react";
+
+/** Grow a one-line text box to fit its text, so long items wrap instead of being cut off. Never user-resizable. */
+function fit(el: HTMLTextAreaElement | null) {
+  if (!el) return;
+  el.style.height = "auto";
+  el.style.height = `${el.scrollHeight + 4}px`; // +4 = the 2px border top and bottom
+}
 
 const LISTS = {
   wants: { label: "Wants", item: "want", limit: 40 },
@@ -20,9 +27,16 @@ export default function ItemListEditor({ kind, items, onChange, disabled = false
 }) {
   const id = useId();
   const { label, item, limit } = LISTS[kind];
-  const inputs = useRef<(HTMLInputElement | null)[]>([]);
+  const inputs = useRef<(HTMLTextAreaElement | null)[]>([]);
   const addButton = useRef<HTMLButtonElement>(null);
   const focusAfterChange = useRef<number | null>(null);
+
+  useLayoutEffect(() => { inputs.current.forEach(fit); });
+  useEffect(() => {
+    const onResize = () => inputs.current.forEach(fit);
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
 
   useEffect(() => {
     const index = focusAfterChange.current;
@@ -48,13 +62,16 @@ export default function ItemListEditor({ kind, items, onChange, disabled = false
       </div>
       {items.map((value, index) => (
         <div className="item-row" key={index}>
-          <input
+          <textarea
+            className="item-text"
+            rows={1}
             ref={(input) => { inputs.current[index] = input; }}
             aria-label={`${item} ${index + 1}`}
             value={value}
             maxLength={200}
             disabled={disabled}
-            onChange={(e) => onChange(items.map((current, i) => i === index ? e.target.value : current))}
+            onKeyDown={(e) => { if (e.key === "Enter") e.preventDefault(); }}
+            onChange={(e) => onChange(items.map((current, i) => i === index ? e.target.value.replace(/\s*\n+\s*/g, " ") : current))}
           />
           <button
             type="button"
