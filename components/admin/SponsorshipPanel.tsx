@@ -4,7 +4,7 @@ import { useState } from "react";
 import type { Status } from "@/lib/types";
 
 type Gift = "none" | "pledged" | "received";
-type Sponsor = { name: string; email: string; phone: string | null; adopted: string | null } | null;
+type Sponsor = { id: string; name: string; email: string; phone: string | null; adopted: string | null } | null;
 
 const STEPS: { status: Exclude<Status, "available">; title: string; detail: string }[] = [
   { status: "claimed", title: "Sponsored", detail: "A sponsor has adopted this angel." },
@@ -22,6 +22,8 @@ export default function SponsorshipPanel({ id, status, gift, sponsor }: { id: st
   const [err, setErr] = useState("");
   const [confirm, setConfirm] = useState(false);
   const [note, setNote] = useState("");
+  const [editing, setEditing] = useState(false);
+  const [form, setForm] = useState({ name: sponsor?.name ?? "", email: sponsor?.email ?? "", phone: sponsor?.phone ?? "" });
   const level = ORDER.indexOf(status);
 
   async function post(body: unknown) {
@@ -36,6 +38,23 @@ export default function SponsorshipPanel({ id, status, gift, sponsor }: { id: st
     } catch (e) {
       setErr(e instanceof Error ? e.message : "Couldn't save.");
       return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function saveSponsor() {
+    if (!sponsor) return;
+    setBusy(true);
+    setErr("");
+    try {
+      const res = await fetch("/api/admin/sponsor", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: sponsor.id, name: form.name, email: form.email, phone: form.phone || null }) });
+      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "Couldn't save.");
+      setEditing(false);
+      setNote("Sponsor details saved.");
+      router.refresh();
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "Couldn't save.");
     } finally {
       setBusy(false);
     }
@@ -63,8 +82,15 @@ export default function SponsorshipPanel({ id, status, gift, sponsor }: { id: st
     <div className="panel sponsorship-panel" aria-labelledby="sg-title">
       <h3 id="sg-title" style={{ marginBottom: 4 }}>Sponsorship and gifts</h3>
       <p className="muted" style={{ marginBottom: 8 }}>Status: <span className={`pill ${status}`}>{LABEL[status]}</span></p>
-      {sponsor ? (
-        <div className="sponsor-box"><b>{sponsor.name}</b><span>{sponsor.email}</span><span>{sponsor.phone || "No phone"}</span>{sponsor.adopted && <span className="muted">Adopted {sponsor.adopted}</span>}</div>
+      {sponsor && editing ? (
+        <form className="sponsor-box sponsor-edit" onSubmit={(e) => { e.preventDefault(); void saveSponsor(); }}>
+          <label>Name<input value={form.name} maxLength={120} onChange={(e) => setForm({ ...form, name: e.target.value })} required /></label>
+          <label>Email<input type="email" value={form.email} maxLength={200} onChange={(e) => setForm({ ...form, email: e.target.value })} required /></label>
+          <label>Phone<input value={form.phone} maxLength={40} onChange={(e) => setForm({ ...form, phone: e.target.value })} placeholder="Optional" /></label>
+          <div className="acts"><button type="submit" className="btn sm" disabled={busy}>{busy ? "Saving…" : "Save"}</button><button type="button" className="btn ghost sm" disabled={busy} onClick={() => { setEditing(false); setErr(""); setForm({ name: sponsor.name, email: sponsor.email, phone: sponsor.phone ?? "" }); }}>Cancel</button></div>
+        </form>
+      ) : sponsor ? (
+        <div className="sponsor-box"><b>{sponsor.name}</b><span>{sponsor.email}</span><span>{sponsor.phone || "No phone"}</span>{sponsor.adopted && <span className="muted">Adopted {sponsor.adopted}</span>}<div><button type="button" className="item-add" onClick={() => { setForm({ name: sponsor.name, email: sponsor.email, phone: sponsor.phone ?? "" }); setEditing(true); setNote(""); }}>Edit</button></div></div>
       ) : (
         <div className="sponsor-box"><b>Sponsor TBD</b><span className="muted">Sponsors adopt on the public tree. You can also turn on Sponsored yourself.</span></div>
       )}
