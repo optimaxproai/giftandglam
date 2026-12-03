@@ -14,3 +14,11 @@ export type SponsorContact = SponsorContactInput & { id: string; flyer_name: str
 export type SponsorFlyer = { flyer_name: string; flyer_type: string; flyer_data: string };
 export const FLYER_MAX_BYTES = 2 * 1024 * 1024;
 export const CONTACT_COLUMNS = "id,name,organization,email,phone,links,notes,flyer_name";
+
+/**
+ * The only shape of a sponsor contact that may appear on the public tree page: name, business and
+ * website links. Email, phone, organizer notes and flyers are organizer-only and never leave here.
+ */
+export type PublicSponsor = { id: string; name: string; organization: string; links: string[] };
+export const publicSponsors = (contacts: SponsorContact[]): PublicSponsor[] =>
+  contacts.map((c) => ({ id: c.id, name: c.name, organization: c.organization, links: c.links.filter((l) => /^https?:\/\//i.test(l)) }));
