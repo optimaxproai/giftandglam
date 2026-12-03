@@ -2,7 +2,8 @@
 export const DRIVE = {
   name: "Christmas Gift Drive 2026",
   tagline: "Help us bless a child this Christmas",
-  returnBy: new Date(2026, 11, 10, 23, 59),
+  /** End of Dec 10, 2026 Eastern (UTC-5): the same instant the header countdown uses. */
+  returnBy: new Date("2026-12-11T04:59:59Z"),
   returnByLabel: "Dec 10",
   giveawayLabel: "Dec 12",
   returnByLong: "December 10th",
@@ -31,7 +32,8 @@ export function giftDropOff() {
 }
 
 export function daysUntil(d: Date, now = new Date()): number {
-  return Math.ceil((d.getTime() - now.getTime()) / 864e5);
+  /** Whole days left, same as the header countdown (7 days and 14 hours left = 7). */
+  return Math.floor((d.getTime() - now.getTime()) / 864e5);
 }
 
 /** Online-order rule: a package must be ESTIMATED to arrive by shipByLong, otherwise the donor drops the gift off. */
