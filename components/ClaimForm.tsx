@@ -5,7 +5,7 @@ import {useState} from "react";
 import {DRIVE} from "@/lib/drive";
 import type {PublicChild} from "@/lib/types";
 
-export default function ClaimForm({child,hasSponsorSession=false,onUnavailable}:{child:PublicChild;hasSponsorSession?:boolean;onUnavailable?:()=>void}){
+export default function ClaimForm({child,hasSponsorSession=false,onUnavailable,dueLabel}:{dueLabel?:string;child:PublicChild;hasSponsorSession?:boolean;onUnavailable?:()=>void}){
   const router=useRouter();const [busy,setBusy]=useState(false),[err,setErr]=useState(""),[helpRecover,setHelpRecover]=useState(false),[reuse,setReuse]=useState(hasSponsorSession);
   async function submit(e:React.FormEvent<HTMLFormElement>){
     e.preventDefault();if(busy)return;const f=new FormData(e.currentTarget);setErr("");setHelpRecover(false);setBusy(true);
@@ -36,7 +36,7 @@ export default function ClaimForm({child,hasSponsorSession=false,onUnavailable}:
     </> }
     <input name="website" tabIndex={-1} autoComplete="off" style={{position:"absolute",left:"-9999px"}} aria-hidden="true"/>
     {child.gifts.length>0&&<label className="check"><input type="checkbox" name="gift"/><span>I will also purchase the optional gift cards listed above (total ${child.gifts.reduce((sum,g)=>sum+g.amount,0)}).</span></label>}
-    <p className="muted">Please return gifts unwrapped by {DRIVE.returnByLabel}.</p>{err&&<div className="err" role="alert">{err}{helpRecover&&<> <Link href="/mine">Recover your private My Angels link.</Link></>}</div>}
+    <p className="muted">Please return gifts unwrapped by {dueLabel??DRIVE.returnByLabel}.</p>{err&&<div className="err" role="alert">{err}{helpRecover&&<> <Link href="/mine">Recover your private My Angels link.</Link></>}</div>}
     <button className="btn" type="submit" disabled={busy}>{busy?"Adopting…":`Confirm adoption of ${child.code}`}</button>
   </form>;
 }

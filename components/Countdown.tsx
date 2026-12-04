@@ -2,8 +2,8 @@
 import { useEffect, useState } from "react";
 
 // Gifts are due the end of Dec 10, 2026, Eastern time (UTC-5). The sleigh starts from the day the drive opened.
-const DUE = Date.parse("2026-12-11T04:59:59Z");
-const OPENED = Date.parse("2026-11-24T05:00:00Z");
+const DUE_DEFAULT = Date.parse("2026-12-11T04:59:59Z");
+const OPENED_DEFAULT = Date.parse("2026-11-24T05:00:00Z");
 
 /** A playful line for each stretch of the countdown. */
 function caption(days: number): string {
@@ -16,7 +16,9 @@ function caption(days: number): string {
 }
 
 /** Header countdown to the gift deadline, in whole days. Renders after load so it always uses the visitor's real clock. */
-export default function Countdown() {
+export default function Countdown({ due, label, opened }: { due?: string; label?: string; opened?: string } = {}) {
+  const DUE = due ? Date.parse(due) : DUE_DEFAULT;
+  const OPENED = opened ? Date.parse(opened) : OPENED_DEFAULT;
   const [now, setNow] = useState<number | null>(null);
   useEffect(() => {
     setNow(Date.now());
@@ -31,7 +33,7 @@ export default function Countdown() {
 
   return (
     <div className="countdown" role="timer" aria-label={closed ? "Gift drop-off is closed" : `${days} days left to return gifts`}>
-      <span className="cd-label">{closed ? "Gift drop-off is closed" : "Gifts due Dec 10"}</span>
+      <span className="cd-label">{closed ? "Gift drop-off is closed" : `Gifts due ${label ?? "Dec 10"}`}</span>
       <span className="cd-time">
         {left === null ? (
           <>&nbsp;</>

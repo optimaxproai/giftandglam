@@ -4,7 +4,11 @@ import { onTree, sponsorChildName } from "./child";
 
 /** Organizers who are emailed every time an angel is adopted. Override with ANGEL_NOTIFY_EMAILS (comma separated). */
 export const DEFAULT_NOTIFY = ["paradigmgiftdrive@gmail.com", "Mymynailsandbeauty@gmail.com"];
+let override: string[] = [];
+/** Organizer-chosen recipients from Campaign settings. Empty means use the environment list or the defaults. */
+export function setNotifyOverride(list: string[]) { override = list; }
 export function notifyRecipients(env = process.env.ANGEL_NOTIFY_EMAILS): string[] {
+  if (override.length) return override;
   const list = (env || "").split(",").map((s) => s.trim()).filter((s) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s));
   return list.length ? list : DEFAULT_NOTIFY;
 }

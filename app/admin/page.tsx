@@ -36,7 +36,7 @@ export default async function AdminHome() {
   return (
     <SiteShell admin>
       <div className="page-h">
-        <div><h2>Drive overview</h2><CountdownChip /></div>
+        <div><h2>Drive overview</h2><CountdownChip due={DRIVE.returnBy.toISOString()} label={DRIVE.returnByLabel} /></div>
         <div className="acts"><Link href="/admin/households/new" className="btn">+ Add a family</Link><Link href="/admin/households" className="btn ghost">Families</Link><Link href="/admin/children?view=gift" className="btn ghost">By Gift</Link></div>
       </div>
       <AdminSearch />

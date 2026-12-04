@@ -1,3 +1,4 @@
+import { getCampaign } from "@/lib/campaign";
 import { browserReviewAdoptions, getSponsorStore, saveReviewChecklist } from "@/lib/review-sponsorship";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -47,6 +48,11 @@ export async function POST(req: Request) {
     const previewContact = browserReviewAdoptions()
       ? { name: "Anonymous sponsor", email: saved?.email ?? "first-claim@example.invalid", phone: null }
       : contact;
+    const limit = (await (await getCampaign()).store.getConfig()).campaign.sponsors.maxPerSponsor;
+    if (limit > 0) {
+      const mine = (await (await getCampaign()).store.list()).filter((c) => c.status !== "available" && c.sponsor?.email?.toLowerCase() === previewContact.email.toLowerCase()).length;
+      if (mine >= limit) return NextResponse.json({ error: `Each sponsor can adopt up to ${limit}. Please contact the organizers if you would like to help with more.` }, { status: 409 });
+    }
     const token = await store.claim({ childId: b.childId, ...previewContact, gift: !!b.gift, sponsorToken: session });
     await saveReviewChecklist(store, token);
     rememberSponsor(token);
