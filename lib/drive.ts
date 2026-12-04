@@ -1,3 +1,4 @@
+import { DEFAULT_CAMPAIGN, dayLabel } from "./campaignConfig";
 /** The drive's real dates (from the event flyers). Edit here once per year. */
 export const DRIVE = {
   name: "Christmas Gift Drive 2026",
@@ -20,7 +21,33 @@ export const DRIVE = {
   goal: 60,
 };
 
+/** Overlay the organizer's saved settings onto DRIVE so emails, PDFs and pages that read DRIVE follow them. Defaults leave DRIVE as written above. */
+export function applyCampaignToDrive(c: import("./campaignConfig").CampaignConfig) {
+  const label = dayLabel;
+  DRIVE.name = c.name;
+  const due = c.dates.giftsDue, ev = c.dates.eventDay;
+  if (label(due, false)) {
+    // End of the due day, Eastern (UTC-5 standard time), matching the original countdown rule.
+    const [y, m, d] = due.split("-").map(Number);
+    DRIVE.returnBy = new Date(Date.UTC(y, m - 1, d + 1, 4, 59, 59));
+    DRIVE.returnByLabel = label(due, false)!;
+    DRIVE.returnByLong = label(due, true)!;
+  }
+  if (label(ev, false)) { DRIVE.giveawayLabel = label(ev, false)!; DRIVE.giveawayLong = label(ev, true)!; }
+  const g = c.gifts;
+  const gd = DEFAULT_CAMPAIGN.gifts;
+  dropOffOverridden = JSON.stringify(g) !== JSON.stringify(gd);
+  if (!dropOffOverridden) return;
+  DRIVE.dropOffAddress = g.dropOffAddress;
+  DRIVE.dropOffHours = g.dropOffHours;
+  DRIVE.dropOffInline = [g.dropOffLocation, g.dropOffAddress].filter(Boolean).join(", ");
+  DRIVE.dropOffPending = [g.dropOffLocation, g.dropOffAddress, g.dropOffHours ? `Hours: ${g.dropOffHours}` : "", g.dropOffInstructions].filter(Boolean).join("\n");
+  DRIVE.giftSuggestion = `Sponsoring means you’re providing that child’s ${c.tradition === "none" ? "gifts" : "celebration"}. Buy as much as you’d like, with a minimum of ${g.minGifts} gifts from their list: their needs first, then their wishes.`;
+}
+
+let dropOffOverridden = false;
 export function giftDropOff() {
+  if (dropOffOverridden) return DRIVE.dropOffPending;
   const location = process.env.ANGEL_DROP_OFF_LOCATION?.trim();
   const address = process.env.ANGEL_DROP_OFF_ADDRESS?.trim();
   const hours = process.env.ANGEL_DROP_OFF_HOURS?.trim();

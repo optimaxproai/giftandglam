@@ -2,11 +2,16 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { adminUser, platformUser } from "@/lib/auth";
 import { getCampaign } from "@/lib/campaign";
-import { CampaignConfigSchema, PlatformConfigSchema, violatesPlatform } from "@/lib/campaignConfig";
+import { forceSettingsSync } from "@/lib/campaign/index";
+import { CampaignConfigSchema, PlatformConfigSchema, nextYear, violatesPlatform } from "@/lib/campaignConfig";
 
 export const dynamic = "force-dynamic";
 
-const Body = z.object({ campaign: CampaignConfigSchema.optional(), platform: PlatformConfigSchema.optional() });
+const Body = z.union([
+  z.object({ action: z.undefined().optional(), campaign: CampaignConfigSchema.optional(), platform: PlatformConfigSchema.optional() }),
+  z.object({ action: z.literal("accept_terms") }),
+  z.object({ action: z.literal("start_next_year") }),
+]);
 
 /** Organizers read and save the campaign settings. The platform block is returned and saved only for OptiMaxProAI accounts. */
 export async function GET() {
@@ -18,21 +23,34 @@ export async function GET() {
 }
 
 export async function POST(req: Request) {
-  if (!(await adminUser())) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
+  const user = await adminUser();
+  if (!user) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
   const parsed = Body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message || "Invalid settings." }, { status: 400 });
   const { store } = await getCampaign();
   const current = await store.getConfig();
-  let platform = current.platform;
-  if (parsed.data.platform) {
-    if (!(await platformUser())) return NextResponse.json({ error: "Not allowed." }, { status: 403 });
-    platform = parsed.data.platform;
-    await store.savePlatformConfig(platform);
+  const data = parsed.data;
+  if (data.action === "accept_terms") {
+    await store.saveCampaignConfig({ ...current.campaign, termsAcceptedBy: user.email, termsAcceptedAt: new Date().toISOString() });
+  } else if (data.action === "start_next_year") {
+    // Keep a record of this campaign (counts and settings), then carry the settings forward one year. Children and sponsors are never copied.
+    const all = await store.list();
+    await store.addArchive({ year: current.campaign.year, name: current.campaign.name, savedAt: new Date().toISOString(), children: all.filter((c) => c.approved).length, sponsored: all.filter((c) => c.approved && c.status !== "available").length, config: current.campaign });
+    await store.saveCampaignConfig(nextYear(current.campaign));
+  } else {
+    let platform = current.platform;
+    if (data.platform) {
+      if (!(await platformUser())) return NextResponse.json({ error: "Not allowed." }, { status: 403 });
+      platform = data.platform;
+      await store.savePlatformConfig(platform);
+    }
+    if (data.campaign) {
+      const problem = violatesPlatform(data.campaign, platform);
+      if (problem) return NextResponse.json({ error: problem }, { status: 400 });
+      await store.saveCampaignConfig({ ...data.campaign, termsAcceptedAt: current.campaign.termsAcceptedAt, termsAcceptedBy: current.campaign.termsAcceptedBy });
+    }
   }
-  if (parsed.data.campaign) {
-    const problem = violatesPlatform(parsed.data.campaign, platform);
-    if (problem) return NextResponse.json({ error: problem }, { status: 400 });
-    await store.saveCampaignConfig(parsed.data.campaign);
-  }
+  forceSettingsSync();
+  await getCampaign();
   return NextResponse.json({ ok: true });
 }

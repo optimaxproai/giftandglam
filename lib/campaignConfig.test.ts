@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CampaignConfigSchema, DEFAULT_CAMPAIGN, DEFAULT_PLATFORM, allowedChoices, dayLabel, paletteCss, resolveCampaign, resolvePlatform, violatesPlatform } from "./campaignConfig";
+import { applyCampaignToDrive, DRIVE, giftDropOff } from "./drive";
+import { goLiveChecks, nextYear } from "./campaignConfig";
 import { treeWording } from "./campaignView";
 
 describe("campaign settings", () => {
@@ -8,7 +10,7 @@ describe("campaign settings", () => {
     expect(paletteCss("evergreen")).toBe("");
     const w = treeWording(DEFAULT_CAMPAIGN);
     expect(w.dueShort).toBe("Dec 10");
-    expect(w.eventLong).toBe("December 12");
+    expect(w.eventLong).toBe("December 12th");
     expect(w.childWord).toBe("Angel");
   });
   it("fills missing fields and falls back to defaults on bad saved data", () => {
@@ -27,5 +29,32 @@ describe("campaign settings", () => {
     expect(dayLabel("2027-12-10")).toBe("Dec 10");
     expect(dayLabel("")).toBeNull();
     expect(CampaignConfigSchema.safeParse({ ...DEFAULT_CAMPAIGN, dates: { ...DEFAULT_CAMPAIGN.dates, giftsDue: "12/10" } }).success).toBe(false);
+  });
+  it("leaves DRIVE exactly as written when settings are the defaults, and follows edits", () => {
+    const before = { inline: DRIVE.dropOffInline, hint: DRIVE.giftSuggestion, due: DRIVE.returnBy.getTime(), long: DRIVE.returnByLong };
+    applyCampaignToDrive(DEFAULT_CAMPAIGN);
+    expect(DRIVE.dropOffInline).toBe(before.inline);
+    expect(DRIVE.giftSuggestion).toBe(before.hint);
+    expect(DRIVE.returnBy.getTime()).toBe(before.due);
+    expect(DRIVE.returnByLong).toBe(before.long);
+    applyCampaignToDrive({ ...DEFAULT_CAMPAIGN, dates: { ...DEFAULT_CAMPAIGN.dates, giftsDue: "2027-12-10" }, gifts: { ...DEFAULT_CAMPAIGN.gifts, dropOffLocation: "Community Hall", minGifts: "4" } });
+    expect(DRIVE.returnByLabel).toBe("Dec 10");
+    expect(DRIVE.returnBy.toISOString()).toBe("2027-12-11T04:59:59.000Z");
+    expect(giftDropOff()).toContain("Community Hall");
+    expect(DRIVE.giftSuggestion).toContain("minimum of 4");
+    applyCampaignToDrive(DEFAULT_CAMPAIGN);
+  });
+  it("moves a campaign to next year without carrying over terms acceptance", () => {
+    const n = nextYear({ ...DEFAULT_CAMPAIGN, termsAcceptedAt: "2026-11-01", termsAcceptedBy: "a@b.co" });
+    expect(n.year).toBe(2027);
+    expect(n.name).toBe("Christmas Gift Drive 2027");
+    expect(n.dates.giftsDue).toBe("2027-12-10");
+    expect(n.termsAcceptedAt).toBe("");
+  });
+  it("go-live checks come from the data", () => {
+    const ok = goLiveChecks({ ...DEFAULT_CAMPAIGN, termsAcceptedAt: "now" }, DEFAULT_PLATFORM, { organizers: 2, approvedChildren: 3 });
+    expect(ok.every((c) => c.ok)).toBe(true);
+    const bad = goLiveChecks(DEFAULT_CAMPAIGN, DEFAULT_PLATFORM, { organizers: 1, approvedChildren: 0 });
+    expect(bad.filter((c) => !c.ok).length).toBe(3);
   });
 });

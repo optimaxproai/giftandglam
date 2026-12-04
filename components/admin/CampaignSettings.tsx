@@ -1,12 +1,14 @@
 "use client";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import {
   CAMPAIGN_TYPES, MOTIFS, PALETTES, TRADITIONS, allowedChoices, paletteFor, resolvePlatform,
-  type CampaignConfig, type MotifId, type PlatformConfig,
+  type CampaignConfig, type GoLiveCheck, type MotifId, type PlatformConfig,
 } from "@/lib/campaignConfig";
 
-type Tab = "campaign" | "look" | "platform";
+type Tab = "campaign" | "look" | "gifts" | "sponsors" | "safety" | "team" | "golive" | "platform";
+export type SettingsContext = { organizers: string[]; approvedChildren: number; archive: { year: number; name: string; savedAt: string; children: number; sponsored: number }[] };
 
 /** Little inline picture for each artwork choice, also used in the live preview. */
 export function MotifIcon({ id, size = 28 }: { id: MotifId; size?: number }) {
@@ -23,7 +25,7 @@ export function MotifIcon({ id, size = 28 }: { id: MotifId; size?: number }) {
   }
 }
 
-export default function CampaignSettings({ initialCampaign, initialPlatform }: { initialCampaign: CampaignConfig; initialPlatform: PlatformConfig | null }) {
+export default function CampaignSettings({ initialCampaign, initialPlatform, ctx, checks }: { initialCampaign: CampaignConfig; initialPlatform: PlatformConfig | null; ctx: SettingsContext; checks: GoLiveCheck[] }) {
   const router = useRouter();
   const [tab, setTab] = useState<Tab>("campaign");
   const [c, setC] = useState(initialCampaign);
@@ -38,6 +40,18 @@ export default function CampaignSettings({ initialCampaign, initialPlatform }: {
 
   function set<K extends keyof CampaignConfig>(key: K, value: CampaignConfig[K]) { setC((x) => ({ ...x, [key]: value })); setDirty(true); setMsg(null); }
   function setDate(key: keyof CampaignConfig["dates"], value: string) { setC((x) => ({ ...x, dates: { ...x.dates, [key]: value } })); setDirty(true); setMsg(null); }
+  function setGifts<K extends keyof CampaignConfig["gifts"]>(key: K, value: CampaignConfig["gifts"][K]) { setC((x) => ({ ...x, gifts: { ...x.gifts, [key]: value } })); setDirty(true); setMsg(null); }
+  const [emails, setEmails] = useState(initialCampaign.messages.notifyEmails.join("\n"));
+  function setNotify(text: string) { setEmails(text); setC((x) => ({ ...x, messages: { notifyEmails: text.split(/[\s,;]+/).map((e) => e.trim()).filter(Boolean) } })); setDirty(true); setMsg(null); }
+  async function act(action: "accept_terms" | "start_next_year") {
+    setBusy(true); setMsg(null);
+    try {
+      const res = await fetch("/api/admin/settings", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action }) });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) setMsg({ ok: false, text: body.error || "Couldn't do that." });
+      else { setMsg({ ok: true, text: action === "accept_terms" ? "Terms accepted." : "Saved. The settings now show next year's campaign." }); router.refresh(); if (action === "start_next_year") setTimeout(() => window.location.reload(), 600); }
+    } catch { setMsg({ ok: false, text: "Couldn't reach the server." }); } finally { setBusy(false); }
+  }
   function setPlat(next: PlatformConfig) { setP(next); setDirty(true); setMsg(null); }
 
   async function save() {
@@ -52,7 +66,7 @@ export default function CampaignSettings({ initialCampaign, initialPlatform }: {
   }
 
   const pal = paletteFor(c.palette);
-  const tabs: [Tab, string][] = [["campaign", "Campaign & dates"], ["look", "Look & wording"], ...(p ? [["platform", "Platform (OptiMaxProAI only)"] as [Tab, string]] : [])];
+  const tabs: [Tab, string][] = [["campaign", "Campaign & dates"], ["look", "Look & wording"], ["gifts", "Gifts & drop-off"], ["sponsors", "Sponsors & messages"], ["safety", "Children & privacy"], ["team", "Team"], ["golive", "Go live"], ...(p ? [["platform", "Platform (OptiMaxProAI only)"] as [Tab, string]] : [])];
 
   return (
     <>
@@ -143,6 +157,80 @@ export default function CampaignSettings({ initialCampaign, initialPlatform }: {
           <p className="muted" style={{ margin: 0, padding: "10px 12px", fontSize: 12 }}>Sponsors tap one <b>{c.childWord}</b>. Taken ones fade out. {c.greeting}!</p>
         </aside>
       </div>}
+
+
+      {tab === "gifts" && <>
+        <section className="panel">
+          <h3>Where gifts come back</h3>
+          <p className="muted">Used on the home page, adoption emails, My Angels pages and the printed gift sheets.</p>
+          <div className="two aligned-fields">
+            <label className="field"><span className="lbl">Drop-off location</span><input value={c.gifts.dropOffLocation} maxLength={160} onChange={(e) => setGifts("dropOffLocation", e.target.value)} /></label>
+            <label className="field"><span className="lbl">Address</span><input value={c.gifts.dropOffAddress} maxLength={240} onChange={(e) => setGifts("dropOffAddress", e.target.value)} /></label>
+            <label className="field"><span className="lbl">Hours</span><input value={c.gifts.dropOffHours} maxLength={160} onChange={(e) => setGifts("dropOffHours", e.target.value)} /></label>
+            <label className="field"><span className="lbl">Gifts per child (minimum)</span><input value={c.gifts.minGifts} maxLength={12} onChange={(e) => setGifts("minGifts", e.target.value)} /><small>Shown as "a minimum of 3–4 gifts".</small></label>
+          </div>
+          <label className="field"><span className="lbl">Extra instructions (optional)</span><textarea value={c.gifts.dropOffInstructions} maxLength={300} onChange={(e) => setGifts("dropOffInstructions", e.target.value)} placeholder="For example: unwrapped, with the label attached to the bag" /></label>
+        </section>
+        <section className="panel"><h3>Labels &amp; printing</h3><p className="muted">Label paper, design and what prints on each label.</p><Link className="btn ghost sm" href="/admin/print">Open Print Gift Labels</Link></section>
+      </>}
+
+      {tab === "sponsors" && <>
+        <section className="panel">
+          <h3>Sponsor experience</h3>
+          <label className="check" style={{ display: "flex", gap: 8, margin: "8px 0" }}><input type="checkbox" checked={c.sponsors.showOnTree} onChange={(e) => { setC((x) => ({ ...x, sponsors: { ...x.sponsors, showOnTree: e.target.checked } })); setDirty(true); }} />Show the Our Sponsors section on the home page (only sponsors marked Display appear)</label>
+          <label className="field" style={{ maxWidth: 260 }}><span className="lbl">Most children one sponsor can adopt</span><input type="number" min={0} value={c.sponsors.maxPerSponsor} onChange={(e) => { setC((x) => ({ ...x, sponsors: { ...x.sponsors, maxPerSponsor: Math.max(0, Number(e.target.value) || 0) } })); setDirty(true); }} /><small>0 means no limit. Checked when someone adopts.</small></label>
+          <p className="muted">Manage individual sponsors, logos and Display under <Link href="/admin/sponsors">Sponsors &amp; Donations</Link>.</p>
+        </section>
+        <section className="panel">
+          <h3>Who is emailed</h3>
+          <label className="field"><span className="lbl">Organizer notification addresses</span><textarea value={emails} onChange={(e) => setNotify(e.target.value)} placeholder={"one email per line\nleave empty to use the current default list"} /><small>Receives adoption notices, progress reports, done-shopping notes and Contact Us messages. Up to 10.</small></label>
+        </section>
+      </>}
+
+      {tab === "safety" && <>
+        <section className="panel">
+          <h3>What the public can see</h3>
+          <ul className="list" style={{ paddingLeft: 18 }}>
+            <li>Children appear by code, age and gender only. Never a last name, address or school.</li>
+            <li>Child photos are never shown on the public tree.</li>
+            <li>Family contact details and hardship stories stay organizer-only.</li>
+          </ul>
+          <p className="muted">These protections are built in and cannot be turned off.</p>
+        </section>
+        <section className="panel">
+          <h3>Who can be on the tree</h3>
+          <p className="muted">The season age limit and approvals are managed on the Families page.</p>
+          <Link className="btn ghost sm" href="/admin/households">Open Families</Link>
+        </section>
+        <section className="panel">
+          <h3>After the event</h3>
+          <p className="muted">Download what you need from Children &amp; Gifts and Sponsors &amp; Donations, then remove children's details so nothing lingers. Starting next year's campaign (under Go live) keeps your settings and never copies children or sponsors.</p>
+        </section>
+      </>}
+
+      {tab === "team" && <section className="panel">
+        <h3>Organizers</h3>
+        <p className="muted">These accounts can sign in to the organizer console. Everyone listed has full organizer access.</p>
+        <div className="tw"><table><thead><tr><th>Email</th></tr></thead><tbody>{ctx.organizers.map((e) => <tr key={e}><td>{e}</td></tr>)}</tbody></table></div>
+        <p className="muted" style={{ marginTop: 10 }}>To add or remove an organizer, an owner updates the ANGEL_ADMIN_EMAILS setting in Vercel. Separate roles (such as a helper who only checks in gifts) are not built yet.</p>
+      </section>}
+
+      {tab === "golive" && <>
+        <section className="panel">
+          <h3>Ready to go live?</h3>
+          <div style={{ display: "grid", gap: 8, margin: "10px 0" }}>{checks.map((k) => <div key={k.label} style={{ display: "flex", gap: 10, alignItems: "flex-start" }}><span aria-hidden="true" style={{ flex: "none", width: 18, height: 18, borderRadius: "50%", marginTop: 2, border: "2px solid " + (k.ok ? "var(--pine)" : "var(--line)"), background: k.ok ? "var(--pine)" : "transparent" }} /><span><b>{k.ok ? "Done" : "To do"}:</b> {k.label}{!k.ok && k.hint && <small className="muted"> · {k.hint}</small>}</span></div>)}</div>
+          <div className="acts">
+            <a className="btn ghost sm" href="/" target="_blank" rel="noopener noreferrer">Preview the public page</a>
+            {!c.termsAcceptedAt ? <button type="button" className="btn sm" disabled={busy} onClick={() => act("accept_terms")}>I accept the terms of use</button> : <span className="ok">Terms accepted by {c.termsAcceptedBy}</span>}
+          </div>
+        </section>
+        <section className="panel">
+          <h3>Past campaigns</h3>
+          {ctx.archive.length ? <div className="tw"><table><thead><tr><th>Campaign</th><th>Children</th><th>Sponsored</th><th>Saved</th></tr></thead><tbody>{ctx.archive.map((a) => <tr key={a.savedAt}><td>{a.name}</td><td>{a.children}</td><td>{a.sponsored}</td><td>{new Date(a.savedAt).toLocaleDateString()}</td></tr>)}</tbody></table></div> : <p className="muted">No past campaigns saved yet.</p>}
+          <p className="muted">Starting next year saves this campaign's numbers and settings, then moves the year and every date forward by one. It never copies children or sponsors and does not delete anything.</p>
+          <button type="button" className="btn ghost sm" disabled={busy || dirty} onClick={() => act("start_next_year")}>Save this campaign and start {c.year + 1}</button>{dirty && <small className="muted"> Save your changes first.</small>}
+        </section>
+      </>}
 
       {tab === "platform" && p && <section className="panel" style={{ background: "#1b1630", color: "#e9e4f7", borderColor: "#3a3260" }}>
         <p style={{ margin: 0 }}><span style={{ background: "#a98bff", color: "#1b1630", borderRadius: 99, padding: "2px 10px", fontSize: 11, fontWeight: 700, letterSpacing: ".08em", textTransform: "uppercase" }}>OptiMaxProAI only</span></p>

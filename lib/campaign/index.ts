@@ -6,6 +6,17 @@ import { createCampaign, type Campaign } from "./service";
 import { seedCampaignReview } from "./seed";
 import { createMemoryStore, createSupabaseStore, emptyState } from "./store";
 import { DEFAULT_MAX_AGE } from "./rules";
+import { applyCampaignToDrive } from "../drive";
+import { setNotifyOverride } from "../adoptionNotice";
+
+/** Keep DRIVE and the notice list in step with the saved campaign settings, re-read at most every 20 seconds per server instance. */
+let syncedAt = 0;
+export function forceSettingsSync() { syncedAt = 0; }
+async function syncSettings(c: Campaign) {
+  if (Date.now() - syncedAt < 20_000) return;
+  syncedAt = Date.now();
+  try { const { campaign } = await c.store.getConfig(); applyCampaignToDrive(campaign); setNotifyOverride(campaign.messages.notifyEmails); } catch { /* keep the previous values */ }
+}
 
 type Holder = { campaign: Campaign; ready: Promise<void> };
 const g = globalThis as unknown as { __angelCampaign?: Holder };
@@ -48,9 +59,12 @@ export async function getCampaign(): Promise<Campaign> {
   if (demoMode()) {
     g.__angelCampaign ??= fresh();
     await g.__angelCampaign.ready;
+    await syncSettings(g.__angelCampaign.campaign);
     return g.__angelCampaign.campaign;
   }
-  return createCampaign(createSupabaseStore());
+  const live = createCampaign(createSupabaseStore());
+  await syncSettings(live);
+  return live;
 }
 
 export async function resetCampaignReview(): Promise<void> {

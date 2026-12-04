@@ -69,6 +69,17 @@ export const CampaignConfigSchema = z.object({
   sponsorWord: text(24, 1),
   ctaWord: text(40, 1),
   palette: z.enum(PALETTE_IDS),
+  gifts: z.object({
+    dropOffLocation: text(160),
+    dropOffAddress: text(240),
+    dropOffHours: text(160),
+    dropOffInstructions: text(300),
+    minGifts: text(12, 1),
+  }),
+  sponsors: z.object({ showOnTree: z.boolean(), maxPerSponsor: z.number().int().min(0).max(500) }),
+  messages: z.object({ notifyEmails: z.array(z.string().trim().email().max(200)).max(10) }),
+  termsAcceptedBy: text(200),
+  termsAcceptedAt: text(40),
 });
 export type CampaignConfig = z.infer<typeof CampaignConfigSchema>;
 
@@ -87,6 +98,17 @@ export const DEFAULT_CAMPAIGN: CampaignConfig = {
   sponsorWord: "Sponsor",
   ctaWord: "Adopt an Angel",
   palette: "evergreen",
+  gifts: {
+    dropOffLocation: "Oh MyMy Nail & Beauty Bar",
+    dropOffAddress: "4960 Redan Road, Suite F, Stone Mountain, GA 30088",
+    dropOffHours: "M–S 9:00 AM – 7:00 PM",
+    dropOffInstructions: "",
+    minGifts: "3–4",
+  },
+  sponsors: { showOnTree: true, maxPerSponsor: 0 },
+  messages: { notifyEmails: [] },
+  termsAcceptedBy: "",
+  termsAcceptedAt: "",
 };
 
 /** Locked settings. Only a platform user (OptiMaxProAI) can read or change these. */
@@ -127,6 +149,9 @@ export const DEFAULT_PLATFORM: PlatformConfig = {
 export function resolveCampaign(saved: unknown): CampaignConfig {
   const merged = { ...DEFAULT_CAMPAIGN, ...(saved && typeof saved === "object" ? saved : {}) } as CampaignConfig;
   merged.dates = { ...DEFAULT_CAMPAIGN.dates, ...(merged.dates || {}) };
+  merged.gifts = { ...DEFAULT_CAMPAIGN.gifts, ...(merged.gifts || {}) };
+  merged.sponsors = { ...DEFAULT_CAMPAIGN.sponsors, ...(merged.sponsors || {}) };
+  merged.messages = { ...DEFAULT_CAMPAIGN.messages, ...(merged.messages || {}) };
   const ok = CampaignConfigSchema.safeParse(merged);
   return ok.success ? ok.data : DEFAULT_CAMPAIGN;
 }
@@ -165,5 +190,30 @@ export function dayLabel(iso: string, long = false): string | null {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
   if (!m) return null;
   const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
-  return d.toLocaleDateString("en-US", { month: long ? "long" : "short", day: "numeric", timeZone: "UTC" });
+  const text = d.toLocaleDateString("en-US", { month: long ? "long" : "short", day: "numeric", timeZone: "UTC" });
+  if (!long) return text;
+  const n = d.getUTCDate(), suffix = n % 100 >= 11 && n % 100 <= 13 ? "th" : ({ 1: "st", 2: "nd", 3: "rd" } as Record<number, string>)[n % 10] || "th";
+  return `${text}${suffix}`; // "December 10th", the way the page has always read
+}
+
+export type GoLiveCheck = { label: string; ok: boolean; hint?: string };
+/** Real checks against the saved settings. Nothing here is a guess: each one is true or false from data. */
+export function goLiveChecks(c: CampaignConfig, platform: PlatformConfig | null, ctx: { organizers: number; approvedChildren: number }): GoLiveCheck[] {
+  const d = c.dates;
+  return [
+    { label: "Campaign name, headline and welcome message set", ok: !!(c.name && c.heroHeadline && c.welcome) },
+    { label: "Gifts-due and event dates entered", ok: !!(d.giftsDue && d.eventDay), hint: "Set both under Campaign & dates." },
+    { label: "Drop-off location, address and hours entered", ok: !!(c.gifts.dropOffLocation && c.gifts.dropOffAddress && c.gifts.dropOffHours) },
+    { label: "At least two organizers can sign in", ok: ctx.organizers >= 2, hint: "Organizers are managed in the ANGEL_ADMIN_EMAILS setting." },
+    { label: "At least one child approved and on the tree", ok: ctx.approvedChildren > 0 },
+    { label: "Terms accepted by the owner", ok: platform ? !platform.requireTerms || !!c.termsAcceptedAt : !!c.termsAcceptedAt },
+  ];
+}
+
+/** The same dates one year later, for starting next year's campaign from this one. */
+export function nextYear(c: CampaignConfig): CampaignConfig {
+  const bump = (iso: string) => (/^\d{4}-/.test(iso) ? String(+iso.slice(0, 4) + 1) + iso.slice(4) : iso);
+  const year = c.year + 1;
+  const name = c.name.includes(String(c.year)) ? c.name.replace(String(c.year), String(year)) : c.name;
+  return { ...c, year, name, dates: { registerFrom: bump(c.dates.registerFrom), registerUntil: bump(c.dates.registerUntil), treeOpens: bump(c.dates.treeOpens), giftsDue: bump(c.dates.giftsDue), eventDay: bump(c.dates.eventDay) }, termsAcceptedAt: "", termsAcceptedBy: "" };
 }

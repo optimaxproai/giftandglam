@@ -45,7 +45,7 @@ export default async function Home({searchParams}: {searchParams?: {angel?: stri
     {platform.paused && <div className="banner-warn" role="status">{platform.pauseMessage}</div>}
     <p className="campaign-thanks">{cfg.welcome}</p>
     {totals && <CampaignImpact totals={totals}/>}
-    <SponsorsList sponsors={sponsors}/>
+    {cfg.sponsors.showOnTree && <SponsorsList sponsors={sponsors}/>}
     <ShareCampaign/>
   </SiteShell>;
 }

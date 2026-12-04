@@ -76,7 +76,7 @@ export async function SiteShell({ children, hero, admin = false }: { children: R
                 <small>{admin ? "Organizer console" : campaign.name}</small>
               </span>
             </Link>
-            {!admin && <Countdown />}
+            {!admin && <Countdown due={DRIVE.returnBy.toISOString()} label={DRIVE.returnByLabel} opened={campaign.dates.treeOpens ? new Date(campaign.dates.treeOpens + "T05:00:00Z").toISOString() : undefined} />}
             <div className="nav-links">
               {admin ? (
                 <>
