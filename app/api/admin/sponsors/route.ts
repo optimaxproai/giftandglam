@@ -3,7 +3,7 @@ import { z } from "zod";
 import { adminUser } from "@/lib/auth";
 import { getCampaign } from "@/lib/campaign";
 import { CampaignError } from "@/lib/campaign/store";
-import { FLYER_MAX_BYTES, SponsorContactSchema, type SponsorFlyer } from "@/lib/sponsorContacts";
+import { FLYER_MAX_BYTES, LOGO_MAX_BYTES, LOGO_TYPES, SponsorContactSchema, type SponsorFlyer, type SponsorLogo } from "@/lib/sponsorContacts";
 
 export const dynamic = "force-dynamic";
 const supportedTypes = new Set(["application/pdf", "image/jpeg", "image/png"]);
@@ -31,7 +31,7 @@ export async function POST(req: Request) {
   const id = z.string().uuid().nullable().safeParse(field("id") || null);
   const parsed = SponsorContactSchema.safeParse({
     name: field("name"), organization: field("organization"), email: field("email").trim(),
-    phone: field("phone"), notes: field("notes"), links: form.getAll("links").filter((value) => typeof value === "string" && value.trim()),
+    phone: field("phone"), notes: field("notes"), display: field("display") === "true", links: form.getAll("links").filter((value) => typeof value === "string" && value.trim()),
   });
   if (!id.success || !parsed.success) return NextResponse.json({ error: parsed.success ? "Invalid sponsor." : parsed.error.issues[0].message }, { status: 400 });
   let flyer: SponsorFlyer | null | undefined = field("removeFlyer") === "true" ? null : undefined;
@@ -43,8 +43,19 @@ export async function POST(req: Request) {
     if (!bytes.subarray(0, expected.length).equals(expected)) return NextResponse.json({ error: "The flyer isn't a valid file of that type." }, { status: 400 });
     flyer = { flyer_name: file.name.slice(0, 180), flyer_type: file.type, flyer_data: bytes.toString("base64") };
   }
+  let logo: SponsorLogo | null | undefined = field("removeLogo") === "true" ? null : undefined;
+  const logoFile = form.get("logo");
+  if (logoFile && typeof logoFile !== "string" && logoFile.size > 0) {
+    if (!(LOGO_TYPES as readonly string[]).includes(logoFile.type) || logoFile.size > LOGO_MAX_BYTES) return NextResponse.json({ error: "Choose a PNG, JPG or WebP logo up to 1 MB." }, { status: 400 });
+    const bytes = Buffer.from(await logoFile.arrayBuffer());
+    const ok = logoFile.type === "image/png" ? bytes.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))
+      : logoFile.type === "image/jpeg" ? bytes.subarray(0, 3).equals(Buffer.from([255, 216, 255]))
+      : bytes.subarray(0, 4).toString("latin1") === "RIFF" && bytes.subarray(8, 12).toString("latin1") === "WEBP";
+    if (!ok) return NextResponse.json({ error: "The logo isn't a valid image of that type." }, { status: 400 });
+    logo = { logo_type: logoFile.type, logo_data: bytes.toString("base64") };
+  }
   try {
-    await (await getCampaign()).store.saveSponsorContact(id.data, parsed.data, flyer);
+    await (await getCampaign()).store.saveSponsorContact(id.data, parsed.data, flyer, logo);
     return NextResponse.json({ ok: true });
   } catch (error) {
     return NextResponse.json({ error: error instanceof CampaignError ? error.message : "Could not save sponsor. Please try again." }, { status: 422 });

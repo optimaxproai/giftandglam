@@ -573,3 +573,8 @@ tr.notes-row textarea { display: block; width: 100%; max-width: 100%; min-width:
 .lab.d-angel { background: #fff; border: .04in solid #8da6db; border-radius: .1in; }
 .lab.d-angel .lab-art { background-image: url(/label-art/angel.webp); background-size: cover; border-color: #fff; }
 .lab.d-angel .n { color: #3b4f9a; } .lab.d-angel .c { color: #6a49b0; } .lab.d-angel .m { color: #34406e; }
+
+/* Sponsors on The Tree page: displayed sponsors only, with optional logo */
+.sponsor-list { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; }
+.sponsor-list li { background: #fff; border: 1px solid #e3ebe6; border-radius: 12px; padding: 12px; text-align: center; }
+.sponsor-logo { max-width: 100%; max-height: 90px; object-fit: contain; margin-bottom: 6px; }
