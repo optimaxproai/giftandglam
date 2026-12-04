@@ -8,17 +8,22 @@ export const SponsorContactSchema = z.object({
   phone: optionalText(60),
   links: z.array(z.string().trim().url().max(500).refine((url) => /^https?:\/\//i.test(url), "Use a web link beginning with https:// or http://.")).max(10),
   notes: optionalText(2000),
+  display: z.boolean().default(false),
 });
 export type SponsorContactInput = z.infer<typeof SponsorContactSchema>;
-export type SponsorContact = SponsorContactInput & { id: string; flyer_name: string | null };
+export type SponsorContact = SponsorContactInput & { id: string; flyer_name: string | null; logo_type: string | null };
+export type SponsorLogo = { logo_type: string; logo_data: string };
+export const LOGO_MAX_BYTES = 1024 * 1024;
+export const LOGO_TYPES = ["image/png", "image/jpeg", "image/webp"] as const;
 export type SponsorFlyer = { flyer_name: string; flyer_type: string; flyer_data: string };
 export const FLYER_MAX_BYTES = 2 * 1024 * 1024;
-export const CONTACT_COLUMNS = "id,name,organization,email,phone,links,notes,flyer_name";
+export const CONTACT_COLUMNS = "id,name,organization,email,phone,links,notes,flyer_name,display,logo_type";
 
 /**
- * The only shape of a sponsor contact that may appear on the public tree page: name, business and
- * website links. Email, phone, organizer notes and flyers are organizer-only and never leave here.
+ * The only shape of a sponsor contact that may appear on the public tree page: name, business, website
+ * links and (when uploaded) a logo. Only sponsors an organizer ticked "Display" appear at all. Email,
+ * phone, organizer notes and flyers are organizer-only and never leave here.
  */
-export type PublicSponsor = { id: string; name: string; organization: string; links: string[] };
+export type PublicSponsor = { id: string; name: string; organization: string; links: string[]; hasLogo: boolean };
 export const publicSponsors = (contacts: SponsorContact[]): PublicSponsor[] =>
-  contacts.map((c) => ({ id: c.id, name: c.name, organization: c.organization, links: c.links.filter((l) => /^https?:\/\//i.test(l)) }));
+  contacts.filter((c) => c.display).map((c) => ({ id: c.id, name: c.name, organization: c.organization, links: c.links.filter((l) => /^https?:\/\//i.test(l)), hasLogo: !!c.logo_type }));

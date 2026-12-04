@@ -181,7 +181,7 @@ describe("sponsorship and gift receipt", () => {
   });
   it("maintains sponsor contacts independently of sponsor claims and keeps flyer data out of the list", async () => {
     const { c, store } = fresh();
-    const input = { name: "Sponsor Example", organization: "Example Shop", email: "sponsor@example.com", phone: "", links: ["https://example.com"], notes: "Follow up" };
+    const input = { name: "Sponsor Example", organization: "Example Shop", email: "sponsor@example.com", phone: "", links: ["https://example.com"], notes: "Follow up", display: true };
     const flyer = { flyer_name: "example.pdf", flyer_type: "application/pdf", flyer_data: "ZmljdGlvbmFs" };
     await store.saveSponsorContact(null, input, flyer);
     const [contact] = await store.listSponsorContacts();
@@ -196,6 +196,21 @@ describe("sponsorship and gift receipt", () => {
     expect(await store.claim({ childId: r.children[0].id, name: input.name, email: input.email, phone: null, gift: false, sponsorToken: null })).toBeTruthy();
     await store.saveSponsorContact(contact.id, input, null);
     expect(await store.sponsorFlyer(contact.id)).toBeNull();
+  });
+  it("stores a sponsor logo and display flag, keeps the logo on later edits, and removes it on request", async () => {
+    const { store } = fresh();
+    const input = { name: "Logo Shop", organization: "", email: "", phone: "", links: [], notes: "", display: true };
+    const logo = { logo_type: "image/png", logo_data: "ZmljdGlvbmFs" };
+    await store.saveSponsorContact(null, input, undefined, logo);
+    const [saved] = await store.listSponsorContacts();
+    expect(saved.display).toBe(true);
+    expect(saved.logo_type).toBe("image/png");
+    expect(saved).not.toHaveProperty("logo_data");
+    await store.saveSponsorContact(saved.id, { ...input, display: false });
+    expect(await store.sponsorLogo(saved.id)).toEqual(logo);
+    expect((await store.listSponsorContacts())[0].display).toBe(false);
+    await store.saveSponsorContact(saved.id, input, undefined, null);
+    expect(await store.sponsorLogo(saved.id)).toBeNull();
   });
   it("claims once, rejects a second claim, ties a sponsor to their own session, and shows receipt", async () => {
     const { c, store } = fresh();

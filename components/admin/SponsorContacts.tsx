@@ -8,6 +8,7 @@ export function ContactForm({ contact, close }: { contact: SponsorContact | null
   const router = useRouter();
   const [links, setLinks] = useState(contact?.links ?? []);
   const [removeFlyer, setRemoveFlyer] = useState(false);
+  const [removeLogo, setRemoveLogo] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -45,6 +46,9 @@ export function ContactForm({ contact, close }: { contact: SponsorContact | null
       <label className="field"><span className="lbl">Notes (private)</span><textarea name="notes" maxLength={2000} defaultValue={contact?.notes ?? ""} placeholder="Donation commitments, preferred contact method or follow-up details" /></label>
       <label className="field"><span className="lbl">Sponsor flyer (optional)</span><input type="file" name="flyer" accept="application/pdf,image/jpeg,image/png" /><small>PDF, JPG or PNG, up to 2 MB. Organizer access only.</small></label>
       {contact?.flyer_name && <label className="check"><input type="checkbox" name="removeFlyer" value="true" checked={removeFlyer} onChange={(e) => setRemoveFlyer(e.target.checked)} />Remove the existing flyer ({contact.flyer_name})</label>}
+      <label className="field"><span className="lbl">Sponsor logo (optional)</span><input type="file" name="logo" accept="image/png,image/jpeg,image/webp" /><small>PNG, JPG or WebP, up to 1 MB. Shown on The Tree page when Display is checked.</small></label>
+      {contact?.logo_type && <label className="check"><input type="checkbox" name="removeLogo" value="true" checked={removeLogo} onChange={(e) => setRemoveLogo(e.target.checked)} />Remove the existing logo</label>}
+      <label className="check"><input type="checkbox" name="display" value="true" defaultChecked={contact?.display ?? false} /><b>Display</b> this sponsor on The Tree page (name, business, links and logo only; never your private notes or contact details)</label>
       {error && <div className="err" role="alert">{error}</div>}
       <div className="acts"><button type="submit" className="btn" disabled={busy}>{busy ? "Saving…" : "Save sponsor"}</button><button className="btn ghost" type="button" disabled={busy} onClick={close}>Cancel</button></div>
     </form>
@@ -52,7 +56,7 @@ export function ContactForm({ contact, close }: { contact: SponsorContact | null
 }
 
 export default function SponsorContacts({ contacts }: { contacts: SponsorContact[] }) {
-  const { sorted, th } = useSort(contacts, { name: (c) => c.name || c.organization, contact: (c) => c.email || c.phone, flyer: (c) => !!c.flyer_name });
+  const { sorted, th } = useSort(contacts, { name: (c) => c.name || c.organization, contact: (c) => c.email || c.phone, flyer: (c) => !!c.flyer_name, shown: (c) => c.display });
   const [entry, setEntry] = useState<SponsorContact | "new" | null>(null);
   return (
     <section style={{ marginBottom: 24 }}>
@@ -63,13 +67,14 @@ export default function SponsorContacts({ contacts }: { contacts: SponsorContact
       {entry && <ContactForm key={entry === "new" ? "new" : entry.id} contact={entry === "new" ? null : entry} close={() => setEntry(null)} />}
       {contacts.length === 0 ? <div className="panel muted">Add an individual or business sponsor to record their details and flyers.</div> : (
         <div className="tw"><table>
-          <thead><tr>{th("name", "Name / organization")}{th("contact", "Contact")}<th>Links</th><th>Notes</th>{th("flyer", "Flyer")}<th></th></tr></thead>
+          <thead><tr>{th("name", "Name / organization")}{th("contact", "Contact")}<th>Links</th><th>Notes</th>{th("flyer", "Flyer")}{th("shown", "On Tree page")}<th></th></tr></thead>
           <tbody>{sorted.map((contact) => <tr key={contact.id}>
             <td><b>{contact.name}</b><br /><span className="muted">{contact.organization}</span></td>
             <td>{contact.email && <a href={`mailto:${contact.email}`}>{contact.email}</a>}<br />{contact.phone}</td>
             <td>{contact.links.map((link, i) => <div key={i}><a href={link} target="_blank" rel="noopener noreferrer">{new URL(link).hostname}</a></div>)}</td>
             <td style={{ maxWidth: 240, whiteSpace: "pre-wrap" }}>{contact.notes || "—"}</td>
             <td>{contact.flyer_name ? <a href={`/api/admin/sponsors?id=${contact.id}`}>Download flyer</a> : "—"}</td>
+            <td>{contact.display ? <span title="Visible on The Tree page">✓ Displayed{contact.logo_type ? " · logo" : ""}</span> : <span className="muted">Hidden</span>}</td>
             <td><button type="button" className="btn ghost sm" onClick={() => setEntry(contact)}>Edit</button></td>
           </tr>)}</tbody>
         </table></div>

@@ -4,7 +4,7 @@ import { normEmail, normPhone } from "../families";
 import type { LabelStockSetting } from "../print";
 import { DEFAULT_MAX_AGE } from "./rules";
 import type { ChildRow, FamilyRow, SponsorRow } from "../types";
-import { CONTACT_COLUMNS, type SponsorContact, type SponsorContactInput, type SponsorFlyer } from "../sponsorContacts";
+import { CONTACT_COLUMNS, type SponsorContact, type SponsorContactInput, type SponsorFlyer, type SponsorLogo } from "../sponsorContacts";
 import { requestItems, maySponsorEdit, type GiftItem, type AdminGiftEdit } from "../giftItems";
 import type { DonationOffer,DonationOfferInput,DonationOfferUpdate } from "../donations";
 
@@ -32,7 +32,8 @@ export interface CampaignStore {
   getSettings(): Promise<Settings>;
   saveSettings(p: Partial<Settings>): Promise<void>;
   listSponsorContacts(): Promise<SponsorContact[]>;
-  saveSponsorContact(id: string | null, input: SponsorContactInput, flyer?: SponsorFlyer | null): Promise<void>;
+  saveSponsorContact(id: string | null, input: SponsorContactInput, flyer?: SponsorFlyer | null, logo?: SponsorLogo | null): Promise<void>;
+  sponsorLogo(id: string): Promise<SponsorLogo | null>;
   sponsorFlyer(id: string): Promise<SponsorFlyer | null>;
   claim(a: { childId: string; name: string; email: string; phone: string | null; gift: boolean; sponsorToken: string | null }): Promise<string>;
   sponsorByToken(token: string): Promise<SponsorRow | null>;
@@ -52,10 +53,10 @@ const nowIso = () => new Date().toISOString();
 
 /* ------------------------------------------------------------------ memory */
 
-type MemState = { children: ChildRow[]; families: Map<string, FamilyRow & { phone_norm?: string | null; email_norm?: string | null }>; sponsors: Map<string, SponsorRow & { email_norm: string }>; sponsorContacts: Map<string, SponsorContact>; sponsorFlyers: Map<string, SponsorFlyer>; giftItems: GiftItem[]; donationOffers:DonationOffer[]; settings: Settings; no: number; code: number };
+type MemState = { children: ChildRow[]; families: Map<string, FamilyRow & { phone_norm?: string | null; email_norm?: string | null }>; sponsors: Map<string, SponsorRow & { email_norm: string }>; sponsorContacts: Map<string, SponsorContact>; sponsorFlyers: Map<string, SponsorFlyer>; sponsorLogos: Map<string, SponsorLogo>; giftItems: GiftItem[]; donationOffers:DonationOffer[]; settings: Settings; no: number; code: number };
 
 export function emptyState(): MemState {
-  return { children: [], families: new Map(), sponsors: new Map(), sponsorContacts: new Map(), sponsorFlyers: new Map(), giftItems: [], donationOffers:[], settings: { maxAge: DEFAULT_MAX_AGE, maxAgeConfirmed: false, labelStock: null }, no: 0, code: 0 };
+  return { children: [], families: new Map(), sponsors: new Map(), sponsorContacts: new Map(), sponsorFlyers: new Map(), sponsorLogos: new Map(), giftItems: [], donationOffers:[], settings: { maxAge: DEFAULT_MAX_AGE, maxAgeConfirmed: false, labelStock: null }, no: 0, code: 0 };
 }
 
 /** In-memory store. Mirrors the database rules (angel codes, published-needs-approved, atomic claim). */
@@ -131,16 +132,22 @@ export function createMemoryStore(state: MemState = emptyState(), newRecordId = 
     async listSponsorContacts() {
       return [...state.sponsorContacts.values()].map(clone).sort((a, b) => a.name.localeCompare(b.name));
     },
-    async saveSponsorContact(id, input, flyer) {
+    async saveSponsorContact(id, input, flyer, logo) {
       if (id && !state.sponsorContacts.has(id)) throw new CampaignError("Sponsor not found.", "not_found");
       const key = id ?? randomUUID();
       const name = flyer === undefined ? state.sponsorContacts.get(key)?.flyer_name ?? null : flyer?.flyer_name ?? null;
-      state.sponsorContacts.set(key, clone({ id: key, ...input, flyer_name: name }));
+      const logoType = logo === undefined ? state.sponsorContacts.get(key)?.logo_type ?? null : logo?.logo_type ?? null;
+      state.sponsorContacts.set(key, clone({ id: key, ...input, flyer_name: name, logo_type: logoType }));
+      if (logo) state.sponsorLogos.set(key, clone(logo));
+      else if (logo === null) state.sponsorLogos.delete(key);
       if (flyer) state.sponsorFlyers.set(key, clone(flyer));
       else if (flyer === null) state.sponsorFlyers.delete(key);
     },
     async sponsorFlyer(id) {
       return clone(state.sponsorFlyers.get(id) ?? null);
+    },
+    async sponsorLogo(id) {
+      return clone(state.sponsorLogos.get(id) ?? null);
     },
     async claim({ childId, name, email, phone, gift, sponsorToken }) {
       const norm = email.trim().toLowerCase();
@@ -286,12 +293,16 @@ export function createSupabaseStore(): CampaignStore {
     async listSponsorContacts() {
       return (ok(await db().from("sponsor_contacts").select(CONTACT_COLUMNS).order("name")) as unknown as SponsorContact[]) ?? [];
     },
-    async saveSponsorContact(id, input, flyer) {
-      const patch = { ...input, ...(flyer === undefined ? {} : flyer ?? { flyer_name: null, flyer_type: null, flyer_data: null }) };
+    async saveSponsorContact(id, input, flyer, logo) {
+      const patch = { ...input, ...(flyer === undefined ? {} : flyer ?? { flyer_name: null, flyer_type: null, flyer_data: null }), ...(logo === undefined ? {} : logo ?? { logo_type: null, logo_data: null }) };
       if (id) {
         const rows = ok(await db().from("sponsor_contacts").update(patch).eq("id", id).select("id"));
         if (!rows?.length) throw new CampaignError("Sponsor not found.", "not_found");
       } else ok(await db().from("sponsor_contacts").insert(patch));
+    },
+    async sponsorLogo(id) {
+      const row = ok(await db().from("sponsor_contacts").select("logo_type,logo_data").eq("id", id).maybeSingle()) as SponsorLogo | null;
+      return row?.logo_data ? row : null;
     },
     async sponsorFlyer(id) {
       const row = ok(await db().from("sponsor_contacts").select("flyer_name,flyer_type,flyer_data").eq("id", id).maybeSingle()) as SponsorFlyer | null;

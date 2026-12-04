@@ -1,6 +1,6 @@
 import type { PublicSponsor } from "@/lib/sponsorContacts";
 
-/** Public thank-you list of our sponsors. Edited only by organizers under Sponsors & Donations. */
+/** Public thank-you list of our sponsors. Only sponsors an organizer ticked "Display" appear. Edited only by organizers under Sponsors & Donations. */
 export default function SponsorsList({ sponsors }: { sponsors: PublicSponsor[] }) {
   if (!sponsors.length) return null;
   return (
@@ -10,6 +10,7 @@ export default function SponsorsList({ sponsors }: { sponsors: PublicSponsor[] }
       <ul className="sponsor-list">
         {sponsors.map((s) => (
           <li key={s.id}>
+            {s.hasLogo && <div><img src={`/api/sponsor-logo/${s.id}`} alt={`${s.organization || s.name} logo`} className="sponsor-logo" loading="lazy" /></div>}
             <b>{s.name}</b>{s.organization && <span className="muted"> · {s.organization}</span>}
             {s.links.map((l, i) => { let host = l; try { host = new URL(l).hostname.replace(/^www\./, ""); } catch {} return <div key={i}><a href={l} target="_blank" rel="noopener noreferrer">{host}</a></div>; })}
           </li>
