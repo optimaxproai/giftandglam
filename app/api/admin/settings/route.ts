@@ -47,7 +47,7 @@ export async function POST(req: Request) {
     if (data.campaign) {
       const problem = violatesPlatform(data.campaign, platform);
       if (problem) return NextResponse.json({ error: problem }, { status: 400 });
-      await store.saveCampaignConfig({ ...data.campaign, termsAcceptedAt: current.campaign.termsAcceptedAt, termsAcceptedBy: current.campaign.termsAcceptedBy });
+      await store.saveCampaignConfig({ ...data.campaign, design: current.campaign.design, termsAcceptedAt: current.campaign.termsAcceptedAt, termsAcceptedBy: current.campaign.termsAcceptedBy });
     }
   }
   forceSettingsSync();

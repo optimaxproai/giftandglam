@@ -592,3 +592,7 @@ button[data-motif="lantern"]::before { top: -7px !important; height: 7px !import
 button[data-motif="candle"] { border-radius: 6px 6px 4px 4px !important; width: 34px !important; height: 54px !important; }
 button[data-motif="candle"]::before { top: -12px !important; left: calc(50% - 4px) !important; width: 8px !important; height: 12px !important; border-radius: 50% 50% 40% 40% !important; background: radial-gradient(circle at 50% 70%, #fff4b0, #ffb300 60%, #ff7b00) !important; }
 button[data-motif="sun"] { border-radius: 0 !important; clip-path: polygon(50% 0, 58% 14%, 71% 6%, 73% 22%, 89% 21%, 85% 36%, 100% 42%, 90% 54%, 100% 66%, 85% 70%, 89% 85%, 73% 82%, 71% 96%, 58% 88%, 50% 100%, 42% 88%, 29% 96%, 27% 82%, 11% 85%, 15% 70%, 0 66%, 10% 54%, 0 42%, 15% 36%, 11% 21%, 27% 22%, 29% 6%, 42% 14%); border: 0 !important; box-shadow: none !important; }
+
+/* Organizer-uploaded campaign artwork */
+.campaign-banner { display: block; width: 100%; max-height: 220px; object-fit: cover; border-radius: 16px; margin: 0 0 14px; }
+.campaign-logo { display: block; max-width: 280px; max-height: 96px; width: auto; height: auto; object-fit: contain; margin: 0 0 10px; }

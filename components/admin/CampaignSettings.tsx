@@ -2,13 +2,19 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import type { Tab } from "@/lib/settingsTabs";
+import TreePageTab from "./settings/TreePageTab";
+import IntakeTab from "./settings/IntakeTab";
+import DesignTab from "./settings/DesignTab";
+import AccountForm from "./AccountForm";
+import SettingsBar from "./SettingsBar";
+import { applyPreset } from "@/lib/campaignPresets";
 import {
   CAMPAIGN_TYPES, MOTIFS, PALETTES, TRADITIONS, allowedChoices, paletteFor, resolvePlatform,
   type CampaignConfig, type GoLiveCheck, type MotifId, type PlatformConfig,
 } from "@/lib/campaignConfig";
 
-type Tab = "campaign" | "look" | "gifts" | "sponsors" | "safety" | "team" | "golive" | "platform";
-export type SettingsContext = { organizers: string[]; approvedChildren: number; archive: { year: number; name: string; savedAt: string; children: number; sponsored: number }[] };
+export type SettingsContext = { email: string; maxAge: number; maxAgeConfirmed: boolean; organizers: string[]; approvedChildren: number; archive: { year: number; name: string; savedAt: string; children: number; sponsored: number }[] };
 
 /** Little inline picture for each artwork choice, also used in the live preview. */
 export function MotifIcon({ id, size = 28 }: { id: MotifId; size?: number }) {
@@ -25,9 +31,9 @@ export function MotifIcon({ id, size = 28 }: { id: MotifId; size?: number }) {
   }
 }
 
-export default function CampaignSettings({ initialCampaign, initialPlatform, ctx, checks }: { initialCampaign: CampaignConfig; initialPlatform: PlatformConfig | null; ctx: SettingsContext; checks: GoLiveCheck[] }) {
+export default function CampaignSettings({ initialCampaign, initialPlatform, ctx, checks, initialTab = "campaign" }: { initialCampaign: CampaignConfig; initialPlatform: PlatformConfig | null; ctx: SettingsContext; checks: GoLiveCheck[]; initialTab?: Tab }) {
   const router = useRouter();
-  const [tab, setTab] = useState<Tab>("campaign");
+  const [tab, setTab] = useState<Tab>(initialTab === "platform" && !initialPlatform ? "campaign" : initialTab);
   const [c, setC] = useState(initialCampaign);
   const [p, setP] = useState<PlatformConfig | null>(initialPlatform ? resolvePlatform(initialPlatform) : null);
   const [busy, setBusy] = useState(false);
@@ -39,6 +45,11 @@ export default function CampaignSettings({ initialCampaign, initialPlatform, ctx
   const typesAllowed = (id: string) => (p ? allowed.types.includes(id) : CAMPAIGN_TYPES.find((t) => t.id === id)?.ready || id === c.type);
 
   function set<K extends keyof CampaignConfig>(key: K, value: CampaignConfig[K]) { setC((x) => ({ ...x, [key]: value })); setDirty(true); setMsg(null); }
+  function pickType(id: string) {
+    if (id === c.type) return;
+    if (window.confirm("Fill in suggested wording, home-page text and intake questions for this type?\n\nOK replaces those words (your dates, drop-off, sponsors and artwork stay). Cancel only switches the type.")) { setC((x) => applyPreset(x, id)); setDirty(true); setMsg(null); }
+    else set("type", id);
+  }
   function setDate(key: keyof CampaignConfig["dates"], value: string) { setC((x) => ({ ...x, dates: { ...x.dates, [key]: value } })); setDirty(true); setMsg(null); }
   function setGifts<K extends keyof CampaignConfig["gifts"]>(key: K, value: CampaignConfig["gifts"][K]) { setC((x) => ({ ...x, gifts: { ...x.gifts, [key]: value } })); setDirty(true); setMsg(null); }
   const [emails, setEmails] = useState(initialCampaign.messages.notifyEmails.join("\n"));
@@ -66,7 +77,7 @@ export default function CampaignSettings({ initialCampaign, initialPlatform, ctx
   }
 
   const pal = paletteFor(c.palette);
-  const tabs: [Tab, string][] = [["campaign", "Campaign & dates"], ["look", "Look & wording"], ["gifts", "Gifts & drop-off"], ["sponsors", "Sponsors & messages"], ["safety", "Children & privacy"], ["team", "Team"], ["golive", "Go live"], ...(p ? [["platform", "Platform (OptiMaxProAI only)"] as [Tab, string]] : [])];
+  const tabs: [Tab, string][] = [["campaign", "Campaign & dates"], ["look", "Look & wording"], ["design", "Design & artwork"], ["treepage", "The Tree page"], ["intake", "Intake form"], ["gifts", "Gifts & drop-off"], ["sponsors", "Sponsors & messages"], ["safety", "Children & privacy"], ["team", "Team"], ["account", "Account & sign-in"], ["golive", "Go live"], ...(p ? [["platform", "Platform (OptiMaxProAI only)"] as [Tab, string]] : [])];
 
   return (
     <>
@@ -77,11 +88,11 @@ export default function CampaignSettings({ initialCampaign, initialPlatform, ctx
       {tab === "campaign" && <>
         <section className="panel">
           <h3>What kind of campaign is this?</h3>
-          <p className="muted">It sets sensible defaults. Other campaign types are coming soon.</p>
+          <p className="muted">Pick the kind of campaign. We offer to fill in suggested wording, home-page text and intake questions for it. Your dates, drop-off, sponsors and artwork are never touched, and everything stays editable.</p>
           <div className="acts" style={{ flexWrap: "wrap", marginTop: 8 }}>
             {CAMPAIGN_TYPES.map((t) => {
               const ok = typesAllowed(t.id);
-              return <button key={t.id} type="button" disabled={!ok} aria-pressed={c.type === t.id} className={`btn sm ${c.type === t.id ? "" : "ghost"}`} onClick={() => set("type", t.id)}>{t.name}{!ok && " · coming soon"}</button>;
+              return <button key={t.id} type="button" disabled={!ok} aria-pressed={c.type === t.id} className={`btn sm ${c.type === t.id ? "" : "ghost"}`} onClick={() => pickType(t.id)}>{t.name}</button>;
             })}
           </div>
         </section>
@@ -158,6 +169,30 @@ export default function CampaignSettings({ initialCampaign, initialPlatform, ctx
         </aside>
       </div>}
 
+
+      {tab === "design" && <DesignTab c={c} onChange={(design) => setC((x) => ({ ...x, design }))} />}
+
+      {tab === "treepage" && <TreePageTab c={c} update={(fn) => { setC((x) => ({ ...x, page: fn(x.page) })); setDirty(true); setMsg(null); }} setSponsors={(v) => { setC((x) => ({ ...x, sponsors: { ...x.sponsors, showOnTree: v } })); setDirty(true); setMsg(null); }} />}
+
+      {tab === "intake" && <IntakeTab c={c} update={(fn) => { setC((x) => ({ ...x, intake: fn(x.intake) })); setDirty(true); setMsg(null); }} />}
+
+      {tab === "account" && <>
+        <section className="panel"><h3>Signed in as</h3><p>{ctx.email}</p></section>
+        <section className="panel"><h3>Season age limit</h3><SettingsBar maxAge={ctx.maxAge} confirmed={ctx.maxAgeConfirmed} /></section>
+        <div className="cols" style={{ gridTemplateColumns: "1fr 1fr" }}>
+          <AccountForm />
+          <div className="panel">
+            <h3 style={{ marginBottom: 8 }}>Other ways in</h3>
+            <ul className="list" style={{ paddingLeft: 18 }}>
+              <li>Password (set it here).</li>
+              <li>Email link, opened in the same browser.</li>
+              <li>Email code, which works on any device.</li>
+              <li>Forgot password on the sign-in page sends a reset link.</li>
+            </ul>
+            <form action="/auth/signout" method="post" style={{ marginTop: 16 }}><button className="btn ghost" type="submit">Sign out</button></form>
+          </div>
+        </div>
+      </>}
 
       {tab === "gifts" && <>
         <section className="panel">
@@ -243,7 +278,7 @@ export default function CampaignSettings({ initialCampaign, initialPlatform, ctx
           <label className="field"><span className="lbl">Emails per month</span><input type="number" value={p.limits.emailsPerMonth} onChange={(e) => setPlat({ ...p, limits: { ...p.limits, emailsPerMonth: Number(e.target.value) || 0 } })} /></label>
         </div>
         <h4 style={{ color: "#fff", margin: "14px 0 6px" }}>Feature switches</h4>
-        {([["moreCampaignTypes", "Campaign types beyond Seasonal"], ["moreArtwork", "More artwork choices (hearts, snowflakes, lanterns, candles, sunbursts)"], ["textMessages", "Text messages (not built yet)"], ["aiHelpers", "AI helpers (not built yet)"], ["partnerAgencies", "Partner agencies registering for families (not built yet)"]] as const).map(([k, label]) =>
+        {([["moreArtwork", "More artwork choices (hearts, snowflakes, lanterns, candles, sunbursts)"], ["textMessages", "Text messages (not built yet)"], ["aiHelpers", "AI helpers (not built yet)"], ["partnerAgencies", "Partner agencies registering for families (not built yet)"]] as const).map(([k, label]) =>
           <label className="check" key={k} style={{ display: "flex", gap: 8, margin: "6px 0" }}><input type="checkbox" checked={p.features[k]} onChange={(e) => setPlat({ ...p, features: { ...p.features, [k]: e.target.checked } })} />{label}</label>)}
         <h4 style={{ color: "#fff", margin: "14px 0 6px" }}>Branding</h4>
         <label className="check" style={{ display: "flex", gap: 8 }}><input type="checkbox" checked={p.poweredBy} onChange={(e) => setPlat({ ...p, poweredBy: e.target.checked })} />Show "Powered by OptiMaxProAI" in the footer</label>
@@ -254,10 +289,10 @@ export default function CampaignSettings({ initialCampaign, initialPlatform, ctx
         <label className="field"><span className="lbl">Privacy summary shown on the registration page</span><textarea value={p.legalText} maxLength={1500} onChange={(e) => setPlat({ ...p, legalText: e.target.value })} /></label>
       </section>}
 
-      <div className="panel" style={{ position: "sticky", bottom: 8, display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center", justifyContent: "space-between" }}>
+      {tab !== "account" && tab !== "design" && <div className="panel" style={{ position: "sticky", bottom: 8, display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center", justifyContent: "space-between" }}>
         <span role="status" className={msg ? (msg.ok ? "ok" : "err") : "muted"}>{msg ? msg.text : dirty ? "Unsaved changes" : "All changes saved"}</span>
         <button type="button" className="btn" disabled={busy || !dirty} onClick={save}>{busy ? "Saving…" : "Save changes"}</button>
-      </div>
+      </div>}
     </>
   );
 }

@@ -31,7 +31,7 @@ describe("organizer search", () => {
   it("finds donation offers and pages/features", () => {
     expect(run("morgan").hits[0]).toMatchObject({ kind: "donation", href: "/admin/sponsors?tab=donations" });
     expect(run("print labels").hits.some((h) => h.kind === "page" && h.href === "/admin/print")).toBe(true);
-    expect(run("password").hits.some((h) => h.href === "/admin/account")).toBe(true);
+    expect(run("password").hits.some((h) => h.href === "/admin/settings?tab=account")).toBe(true);
   });
   it("shows contact details only when the search matched them", () => {
     expect(run("fields").hits.find((h) => h.kind === "family")?.sub).not.toContain("example.invalid");

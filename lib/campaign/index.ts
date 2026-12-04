@@ -1,3 +1,4 @@
+import { setExtraLabels } from "../extraLabels";
 import { randomUUID } from "node:crypto";
 import { demoChildren, demoMode } from "../demo";
 import { reviewMode } from "../mode";
@@ -15,7 +16,7 @@ export function forceSettingsSync() { syncedAt = 0; }
 async function syncSettings(c: Campaign) {
   if (Date.now() - syncedAt < 20_000) return;
   syncedAt = Date.now();
-  try { const { campaign } = await c.store.getConfig(); applyCampaignToDrive(campaign); setNotifyOverride(campaign.messages.notifyEmails); } catch { /* keep the previous values */ }
+  try { const { campaign } = await c.store.getConfig(); applyCampaignToDrive(campaign); setExtraLabels(campaign.intake); setNotifyOverride(campaign.messages.notifyEmails); } catch { /* keep the previous values */ }
 }
 
 type Holder = { campaign: Campaign; ready: Promise<void> };

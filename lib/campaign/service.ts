@@ -24,8 +24,10 @@ export type KidInput = {
   giftAmount?: number;
   giftCards?: GiftCard[];
   notes?: string;
+  /** Extra intake answers, already cleaned against the campaign's intake settings. */
+  extra?: Record<string, string>;
 };
-export type HouseholdInput = { parentName: string; phone?: string; email?: string; story?: string; source?: string; kids: KidInput[] };
+export type HouseholdInput = { parentName: string; phone?: string; email?: string; story?: string; source?: string; familyExtra?: Record<string, string>; kids: KidInput[] };
 
 export type Household = { family: FamilyRow; children: ChildRow[]; state: HouseholdState };
 
@@ -91,10 +93,11 @@ export function createCampaign(store: CampaignStore) {
         decision_reason: e.reason,
         set_aside_code: e.code,
         organizer_notes: clean(k.notes) || null,
+        ...(k.extra && Object.keys(k.extra).length ? { extra: k.extra } : {}),
       });
     }
     const made = await store.createHousehold(
-      { parent_name: parentName, phone: phone || null, email: email || null, story: clean(input.story) || null, source_label: clean(input.source) || "Printed email" },
+      { parent_name: parentName, phone: phone || null, email: email || null, story: clean(input.story) || null, source_label: clean(input.source) || "Printed email", ...(input.familyExtra && Object.keys(input.familyExtra).length ? { extra: input.familyExtra } : {}) },
       kids,
       existingFamilyId,
     );

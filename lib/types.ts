@@ -10,6 +10,8 @@ export type FamilyRow = {
   phone: string | null;
   email: string | null;
   story: string | null;
+  /** Family-level intake answers (address, language ...). Organizer-only. */
+  extra?: Record<string, string> | null;
   source_label: string | null;
   created_at: string;
 };
@@ -34,6 +36,8 @@ export type ChildRow = {
   needs: string[];
   faves: string[];
   fav_color: string | null;
+  /** More intake answers, keyed by field id (see lib/intake.ts). Some are organizer-only. */
+  extra?: Record<string, string> | null;
   gift_store: string | null;
   gift_amount: number | null;
   gift_cards?: GiftCard[] | null;
@@ -74,6 +78,8 @@ export type PublicChild = {
   needs: string[];
   faves: string[];
   favColor: string | null;
+  /** Sponsor-visible extra intake answers only (sizes, "please don't buy", ...). */
+  extras?: Record<string, string>;
   gift: { store: string; amount: number } | null;
   gifts: GiftCard[];
   available: boolean;

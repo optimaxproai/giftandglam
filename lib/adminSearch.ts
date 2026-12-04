@@ -19,8 +19,8 @@ const PAGES: { title: string; sub: string; href: string; words: string }[] = [
   { title: "Donation offers", sub: "Page · gift card, funds and party offers", href: "/admin/sponsors?tab=donations", words: "donations offers gift card paypal zelle cash app money" },
   { title: "Import Applications", sub: "Page · upload a CSV or paste applications", href: "/admin/import", words: "csv upload paste applications parse intake" },
   { title: "Print Gift Labels", sub: "Page · label sheets, designs, Avery stocks", href: "/admin/print", words: "labels print avery cardstock designs stickers bags" },
-  { title: "Settings", sub: "Page · password, age limit, tree on/off, reset", href: "/admin/account", words: "account password email age limit tree show hide reset campaign notifications" },
-  { title: "Show or hide the public tree", sub: "Setting · Settings or any child page", href: "/admin/account", words: "tree toggle on off public visible hide" },
+  { title: "Settings", sub: "Page · password, age limit, tree on/off, reset", href: "/admin/settings?tab=account", words: "account password email age limit tree show hide reset campaign notifications" },
+  { title: "Show or hide the public tree", sub: "Setting · Settings or any child page", href: "/admin/settings?tab=account", words: "tree toggle on off public visible hide" },
   { title: "Public angel tree", sub: "Page · what sponsors see", href: "/", words: "home public site sponsors view" },
 ];
 

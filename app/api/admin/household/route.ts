@@ -5,6 +5,8 @@ import { getCampaign, resetCampaignReview } from "@/lib/campaign";
 import { CampaignError } from "@/lib/campaign/store";
 import { reviewMode } from "@/lib/mode";
 import { GiftCardsSchema } from "@/lib/giftCards";
+import { loadConfig } from "@/lib/campaignView";
+import { cleanExtra, missingRequired } from "@/lib/intake";
 
 export const dynamic = "force-dynamic";
 
@@ -20,6 +22,7 @@ const Kid = z.object({
   favColor: z.string().max(60).optional(), giftStore: z.string().max(80).optional(), giftAmount: z.number().int().min(5).max(200).optional(),
   giftCards: GiftCardsSchema.optional(),
   notes: z.string().max(1000).optional(),
+  extra: z.record(z.string().max(40), z.string().max(300)).optional(),
 });
 const id = z.string().uuid();
 const CustomLabelLayout = z.object({
@@ -31,7 +34,7 @@ const CustomLabelLayout = z.object({
   cutGuides: z.boolean(),
 });
 const Body = z.discriminatedUnion("action", [
-  z.object({ action: z.literal("enter"), parentName: z.string().max(160), phone: z.string().max(40).optional(), email: z.string().max(200).optional(), story: z.string().max(2000).optional(), source: z.string().max(200).optional(), kids: z.array(Kid).min(1).max(12) }),
+  z.object({ action: z.literal("enter"), parentName: z.string().max(160), phone: z.string().max(40).optional(), email: z.string().max(200).optional(), story: z.string().max(2000).optional(), source: z.string().max(200).optional(), familyExtra: z.record(z.string().max(40), z.string().max(300)).optional(), kids: z.array(Kid).min(1).max(12) }),
   z.object({ action: z.literal("decide"), childId: id, decision: z.enum(["pending", "approved", "needs_info", "declined", "set_aside"]), reason: z.string().max(1000).optional() }),
   z.object({ action: z.literal("set_age"), childId: id, age: z.number().int().min(0).max(120).nullable(), ageMonths: z.number().int().min(1).max(11).nullable().optional(), unsure: z.boolean().optional() }),
   z.object({ action: z.literal("confirm_age"), childId: id }),
@@ -61,7 +64,20 @@ export async function POST(req: Request) {
     const c = await getCampaign();
     const by = admin.email;
     let result: unknown = {};
-    if (b.action === "enter") result = await c.enterHousehold({ parentName: b.parentName, phone: b.phone, email: b.email, story: b.story, source: b.source, kids: b.kids }, by);
+    if (b.action === "enter") {
+      // Answers are kept only for questions this campaign asks, and required ones must be filled in.
+      const { campaign: cfg } = await loadConfig();
+      const famVals = { ...b.familyExtra };
+      const famMissing = missingRequired(famVals, cfg.intake, "family");
+      if (famMissing) return NextResponse.json({ error: `${famMissing} is required for the family.` }, { status: 400 });
+      const kids = [];
+      for (const k of b.kids) {
+        const missing = missingRequired({ ...k.extra, favColor: k.favColor }, cfg.intake, "child");
+        if (missing) return NextResponse.json({ error: `${missing} is required for ${k.fullName}.` }, { status: 400 });
+        kids.push({ ...k, extra: cleanExtra(k.extra, cfg.intake, "child") });
+      }
+      result = await c.enterHousehold({ parentName: b.parentName, phone: b.phone, email: b.email, story: b.story, source: b.source, familyExtra: cleanExtra(b.familyExtra, cfg.intake, "family"), kids }, by);
+    }
     else if (b.action === "decide") await c.decide(b.childId, b.decision, { reason: b.reason, by });
     else if (b.action === "set_age") await c.setAge(b.childId, b.age, !!b.unsure, by, b.ageMonths ?? null);
     else if (b.action === "confirm_age") await c.confirmAge(b.childId);

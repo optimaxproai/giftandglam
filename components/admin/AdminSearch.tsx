@@ -9,7 +9,7 @@ const ICON: Record<SearchKind, string> = { family: "👪", child: "🎄", sponso
 const QUICK: SearchHit[] = [
   { kind: "page", title: "Add a family", sub: "Action · enter a new household", href: "/admin/households/new" },
   { kind: "page", title: "Print Gift Labels", sub: "Page · label sheets and designs", href: "/admin/print" },
-  { kind: "page", title: "Settings", sub: "Page · password, tree on/off, reset", href: "/admin/account" },
+  { kind: "page", title: "Settings", sub: "Page · password, tree on/off, reset", href: "/admin/settings?tab=account" },
 ];
 
 function Mark({ text, q }: { text: string; q: string }) {

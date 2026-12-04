@@ -16,7 +16,11 @@ import ShareCampaign from "@/components/ShareCampaign";
 export const dynamic = "force-dynamic";
 export const fetchCache = "force-no-store";
 export const revalidate = 0;
-export const metadata = { title: "Paradigm & Oh MyMy’s Gift & Glam — 10th Annual Holiday Giving Celebration" };
+export async function generateMetadata() {
+  const { campaign } = await loadConfig();
+  const w = treeWording(campaign).page;
+  return { title: [w.eventLine1, w.eventLine2].filter(Boolean).join(" — ") || campaign.name };
+}
 
 export default async function Home({searchParams}: {searchParams?: {angel?: string}}) {
   let kids: ReturnType<typeof publicTree> = [];
@@ -43,9 +47,9 @@ export default async function Home({searchParams}: {searchParams?: {angel?: stri
   return <SiteShell hero={<InteractiveTree key={searchParams?.angel || "tree"} kids={kids} failed={failed} totals={totals} initialCode={searchParams?.angel} hasSponsorSession={hasSponsorSession} w={treeWording(cfg)}/> }>
     {paletteCss(cfg.palette) && <style>{paletteCss(cfg.palette)}</style>}
     {platform.paused && <div className="banner-warn" role="status">{platform.pauseMessage}</div>}
-    <p className="campaign-thanks">{cfg.welcome}</p>
-    {totals && <CampaignImpact totals={totals}/>}
+    {cfg.page.show.thanks && <p className="campaign-thanks">{cfg.welcome}</p>}
+    {totals && cfg.page.show.impact && <CampaignImpact totals={totals} year={cfg.year} childWord={cfg.childWord} christmas={cfg.tradition === "christmas"}/>}
     {cfg.sponsors.showOnTree && <SponsorsList sponsors={sponsors}/>}
-    <ShareCampaign/>
+    {cfg.page.show.share && <ShareCampaign/>}
   </SiteShell>;
 }

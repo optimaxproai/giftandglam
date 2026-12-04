@@ -8,6 +8,8 @@ import { firstName, normEmail, normPhone } from "@/lib/families";
 import { removeChildPhoto, saveChildPhoto } from "@/lib/photos";
 import { db } from "@/lib/supabase/admin";
 import { GiftCardsSchema, giftCardFields, readGiftCards } from "@/lib/giftCards";
+import { loadConfig } from "@/lib/campaignView";
+import { mergeExtra } from "@/lib/intake";
 
 export const dynamic = "force-dynamic";
 
@@ -27,9 +29,10 @@ const Patch = z
     gift_amount: z.number().int().min(5).max(200).nullable(),
     gift_cards: GiftCardsSchema,
     organizer_notes: z.string().trim().max(2000).nullable(),
+    extra: z.record(z.string().max(40), z.string().max(300)),
   })
   .partial();
-const FamilyPatch = z.object({ parent_name: z.string().trim().min(1).max(160), phone: str, email: str, story: z.string().trim().max(1000).nullable() }).partial();
+const FamilyPatch = z.object({ parent_name: z.string().trim().min(1).max(160), phone: str, email: str, story: z.string().trim().max(1000).nullable(), extra: z.record(z.string().max(40), z.string().max(300)) }).partial();
 
 const Body = z.discriminatedUnion("action", [
   z.object({ action: z.literal("update"), id: z.string().uuid(), patch: Patch.optional(), family: FamilyPatch.optional() }),
@@ -51,8 +54,13 @@ export async function POST(req: Request) {
   try {
     if (b.action === "update") {
       if (b.patch && Object.keys(b.patch).length) {
-        const { age, ageMonths, gift_cards, gift_store, gift_amount, ...rest } = b.patch;
+        const { age, ageMonths, gift_cards, gift_store, gift_amount, extra, ...rest } = b.patch;
         const patch: Record<string, unknown> = { ...rest };
+        if (extra !== undefined) {
+          const current = (await store.list()).find((x) => x.id === b.id);
+          if (!current) throw new CampaignError("Child not found.", "not_found");
+          patch.extra = mergeExtra(current.extra, extra, (await loadConfig()).campaign.intake, "child");
+        }
         if (gift_cards !== undefined || gift_store !== undefined || gift_amount !== undefined) {
           const current = (await store.list()).find((x) => x.id === b.id);
           if (!current) throw new CampaignError("Child not found.", "not_found");
@@ -73,7 +81,9 @@ export async function POST(req: Request) {
       if (b.family && Object.keys(b.family).length) {
         const c = (await store.list()).find((x) => x.id === b.id);
         if (!c) throw new CampaignError("Child not found.", "not_found");
-        const fam: Record<string, unknown> = { ...b.family };
+        const { extra: famExtra, ...famRest } = b.family;
+        const fam: Record<string, unknown> = { ...famRest };
+        if (famExtra !== undefined) fam.extra = mergeExtra((await store.list()).find((x) => x.id === b.id)?.family?.extra, famExtra, (await loadConfig()).campaign.intake, "family");
         if ("phone" in b.family) fam.phone_norm = normPhone(b.family.phone) || null;
         if ("email" in b.family) fam.email_norm = normEmail(b.family.email) || null;
         await store.patchFamily(c.family_id, fam);

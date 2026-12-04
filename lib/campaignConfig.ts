@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { DEFAULT_INTAKE, IntakeConfigSchema, resolveIntake } from "./intake";
+import { DEFAULT_PAGE, PageSchema, resolvePage, type PageConfig } from "./campaignPage";
 
 /**
  * Campaign settings an organizer controls, and platform settings only OptiMaxProAI controls.
@@ -43,11 +45,11 @@ export const PALETTE_IDS = PALETTES.map((p) => p.id) as [string, ...string[]];
 
 export const CAMPAIGN_TYPES = [
   { id: "season", name: "Seasonal giving", note: "December holiday drive", ready: true },
-  { id: "school", name: "Back to school", note: "Supplies and clothing", ready: false },
-  { id: "care", name: "Children in care", note: "Hospital or long-term illness", ready: false },
-  { id: "relief", name: "Disaster relief", note: "Families rebuilding", ready: false },
-  { id: "food", name: "Food & essentials", note: "Pantry and household needs", ready: false },
-  { id: "custom", name: "Custom campaign", note: "Build your own", ready: false },
+  { id: "school", name: "Back to school", note: "Supplies and clothing", ready: true },
+  { id: "care", name: "Children in care", note: "Hospital or long-term illness", ready: true },
+  { id: "relief", name: "Disaster relief", note: "Families rebuilding", ready: true },
+  { id: "food", name: "Food & essentials", note: "Pantry and household needs", ready: true },
+  { id: "custom", name: "Custom campaign", note: "Build your own", ready: true },
 ] as const;
 export const CAMPAIGN_TYPE_IDS = CAMPAIGN_TYPES.map((t) => t.id) as [string, ...string[]];
 
@@ -78,6 +80,10 @@ export const CampaignConfigSchema = z.object({
   }),
   sponsors: z.object({ showOnTree: z.boolean(), maxPerSponsor: z.number().int().min(0).max(500) }),
   messages: z.object({ notifyEmails: z.array(z.string().trim().email().max(200)).max(10) }),
+  page: PageSchema,
+  intake: IntakeConfigSchema,
+  /** Uploaded artwork. 0 = none; a number is the version, so a new upload is never served from a stale cache. */
+  design: z.object({ ornament: z.number().int().min(0), scene: z.number().int().min(0), logo: z.number().int().min(0), banner: z.number().int().min(0) }),
   termsAcceptedBy: text(200),
   termsAcceptedAt: text(40),
 });
@@ -107,6 +113,9 @@ export const DEFAULT_CAMPAIGN: CampaignConfig = {
   },
   sponsors: { showOnTree: true, maxPerSponsor: 0 },
   messages: { notifyEmails: [] },
+  page: DEFAULT_PAGE,
+  intake: DEFAULT_INTAKE,
+  design: { ornament: 0, scene: 0, logo: 0, banner: 0 },
   termsAcceptedBy: "",
   termsAcceptedAt: "",
 };
@@ -152,6 +161,9 @@ export function resolveCampaign(saved: unknown): CampaignConfig {
   merged.gifts = { ...DEFAULT_CAMPAIGN.gifts, ...(merged.gifts || {}) };
   merged.sponsors = { ...DEFAULT_CAMPAIGN.sponsors, ...(merged.sponsors || {}) };
   merged.messages = { ...DEFAULT_CAMPAIGN.messages, ...(merged.messages || {}) };
+  merged.page = resolvePage(merged.page);
+  merged.intake = resolveIntake(merged.intake);
+  merged.design = { ...DEFAULT_CAMPAIGN.design, ...(merged.design || {}) };
   const ok = CampaignConfigSchema.safeParse(merged);
   return ok.success ? ok.data : DEFAULT_CAMPAIGN;
 }

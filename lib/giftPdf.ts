@@ -1,3 +1,4 @@
+import { sponsorFacts } from "./extraLabels";
 import { ageText, ageShort } from "./age";
 import { PDFDocument, StandardFonts, rgb, type PDFFont, type PDFPage } from "pdf-lib";
 import type { PublicChild } from "./types";
@@ -57,7 +58,7 @@ export async function buildGiftPdf(c: PublicChild, childName = ""): Promise<Uint
   if (meta) page.drawText(pdfSafe(meta), { x: M + 230, y: y + 8, size: 14, font: reg, color: INK });
   y -= 26;
 
-  const sizes: [string, string | null | undefined][] = [["Shirt", c.tops], ["Pants", c.bottoms], ["Coat", c.coat_size], ["Shoes", c.shoes], ["Favorite color", c.favColor]];
+  const sizes: [string, string | null | undefined][] = [["Shirt", c.tops], ["Pants", c.bottoms], ["Coat", c.coat_size], ["Shoes", c.shoes], ["Favorite color", c.favColor], ...sponsorFacts(c)];
   const shown = sizes.filter(([, v]) => !!v) as [string, string][];
   if (shown.length) {
     const cell = CW / shown.length;
