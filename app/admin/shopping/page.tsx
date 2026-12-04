@@ -1,3 +1,5 @@
+import { sponsorFacts } from "@/lib/extraLabels";
+import { sponsorExtras } from "@/lib/intake";
 import { ageText, ageShort } from "@/lib/age";
 import Link from "next/link";
 import { SiteShell } from "@/components/Festive";
@@ -32,7 +34,7 @@ export default async function Shopping({ searchParams }: { searchParams?: { scop
       {groups.length === 0 ? <div className="empty"><h3>Nothing to shop for</h3><p>Every requested gift is covered.</p></div> : (
         <div className="shop-list">
           {groups.map(({ child: k, open, bought, total, donorDone }) => {
-            const sizes = [k.tops && `Shirt ${k.tops}`, k.coat_size && `Coat ${k.coat_size}`, k.bottoms && `Pants ${k.bottoms}`, k.shoes && `Shoes ${k.shoes}`, k.fav_color && `Favorite color ${k.fav_color}`].filter(Boolean).join(" · ");
+            const sizes = [k.tops && `Shirt ${k.tops}`, k.coat_size && `Coat ${k.coat_size}`, k.bottoms && `Pants ${k.bottoms}`, k.shoes && `Shoes ${k.shoes}`, k.fav_color && `Favorite color ${k.fav_color}`, ...sponsorFacts({ extras: sponsorExtras(k.extra) }).map(([a, b]) => `${a} ${b}`)].filter(Boolean).join(" · ");
             return (
               <section key={k.id} className="shop-angel">
                 <h3>{k.angel_code} · {(k.first_name || "").trim().split(/\s+/)[0]}<span className={`shop-badge ${donorDone ? "" : "wait"}`}>{donorDone ? "Donor finished" : "Donor still shopping"}</span></h3>

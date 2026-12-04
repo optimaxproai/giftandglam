@@ -6,15 +6,19 @@ import SizeField from "./SizeField";
 import GiftCardEditor from "./GiftCardEditor";
 import { cleanGiftCards, type GiftCard } from "@/lib/giftCards";
 import { parseAgeInput } from "@/lib/age";
+import IntakeFields from "./IntakeFields";
+import { activeFields, missingRequired, type IntakeConfig } from "@/lib/intake";
 
-type Kid = { key: string; name: string; age: string; unsure: boolean; gender: string; tops: string; coatSize: string; bottoms: string; shoes: string; wants: string[]; needs: string[]; faves: string[]; giftCards: GiftCard[]; notes: string };
-const blank = (key = "k0"): Kid => ({ key, name: "", age: "", unsure: false, gender: "", tops: "", coatSize: "", bottoms: "", shoes: "", wants: [], needs: [], faves: [], giftCards: [], notes: "" });
+type Kid = { key: string; name: string; age: string; unsure: boolean; gender: string; tops: string; coatSize: string; bottoms: string; shoes: string; wants: string[]; needs: string[]; faves: string[]; giftCards: GiftCard[]; notes: string; extra: Record<string, string> };
+const blank = (key = "k0"): Kid => ({ key, name: "", age: "", unsure: false, gender: "", tops: "", coatSize: "", bottoms: "", shoes: "", wants: [], needs: [], faves: [], giftCards: [], notes: "", extra: {} });
 
 type Result = { familyId: string; parentName: string; childCount: number; merged: boolean; skipped: string[]; children: { id: string; name: string; decision: string; reason: string | null }[] };
 
 /** Quick entry from a printed email: one household, then each child. The season's age limit is applied on save. */
-export default function HouseholdForm({ maxAge, confirmed }: { maxAge: number; confirmed: boolean }) {
+export default function HouseholdForm({ maxAge, confirmed, intake }: { maxAge: number; confirmed: boolean; intake: IntakeConfig }) {
   const [parent, setParent] = useState({ name: "", phone: "", email: "", story: "" });
+  const [famExtra, setFamExtra] = useState<Record<string, string>>({});
+  const childFields = activeFields(intake, "child"), familyFields = activeFields(intake, "family");
   const [kids, setKids] = useState<Kid[]>(() => [blank()]);
   const nextChild = useRef(0);
   const [err, setErr] = useState("");
@@ -34,14 +38,17 @@ export default function HouseholdForm({ maxAge, confirmed }: { maxAge: number; c
     for (const k of kids) {
       if (!k.name.trim()) return setErr("Every child needs a name.");
       { const a = parseAgeInput(k.age); if (!a.ok) return setErr(`${k.name}: ${a.error}`); }
+      const miss = missingRequired(k.extra, intake, "child");
+      if (miss) return setErr(`${miss} is required for ${k.name}.`);
     }
+    { const miss = missingRequired(famExtra, intake, "family"); if (miss) return setErr(`${miss} is required for the family.`); }
     setBusy(true);
     const res = await fetch("/api/admin/household", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
-        action: "enter", parentName: parent.name, phone: parent.phone, email: parent.email, story: parent.story, source: "Printed email",
-        kids: kids.map((k) => ({ fullName: k.name, ...(() => { const a = parseAgeInput(k.age); return a.ok ? { age: a.age, ageMonths: a.months } : { age: null, ageMonths: null }; })(), ageUnsure: k.unsure, gender: k.gender || null, tops: k.tops, coatSize: k.coatSize, bottoms: k.bottoms, shoes: k.shoes, wants: cleanListItems(k.wants), needs: cleanListItems(k.needs), faves: cleanListItems(k.faves), giftCards: cleanGiftCards(k.giftCards), notes: k.notes })),
+        action: "enter", parentName: parent.name, phone: parent.phone, email: parent.email, story: parent.story, source: "Printed email", familyExtra: famExtra,
+        kids: kids.map((k) => ({ fullName: k.name, ...(() => { const a = parseAgeInput(k.age); return a.ok ? { age: a.age, ageMonths: a.months } : { age: null, ageMonths: null }; })(), ageUnsure: k.unsure, gender: k.gender || null, tops: k.tops, coatSize: k.coatSize, bottoms: k.bottoms, shoes: k.shoes, wants: cleanListItems(k.wants), needs: cleanListItems(k.needs), faves: cleanListItems(k.faves), giftCards: cleanGiftCards(k.giftCards), notes: k.notes, favColor: k.extra.favColor || "", extra: Object.fromEntries(Object.entries(k.extra).filter(([id]) => id !== "favColor")) })),
       }),
     });
     const j = await res.json().catch(() => ({}));
@@ -53,6 +60,7 @@ export default function HouseholdForm({ maxAge, confirmed }: { maxAge: number; c
   function startAnother() {
     setDone(null);
     setParent({ name: "", phone: "", email: "", story: "" });
+    setFamExtra({});
     setKids([blank()]);
     setErr("");
   }
@@ -86,6 +94,7 @@ export default function HouseholdForm({ maxAge, confirmed }: { maxAge: number; c
           <div className="field"><label htmlFor="he">Email</label><input id="he" value={parent.email} onChange={(e) => setParent({ ...parent, email: e.target.value })} /></div>
         </div>
         <div className="field"><label htmlFor="hs">Their story or hardship (private)</label><textarea id="hs" style={{ minHeight: 70 }} value={parent.story} onChange={(e) => setParent({ ...parent, story: e.target.value })} /></div>
+        <IntakeFields fields={familyFields} values={famExtra} onChange={(id, v) => setFamExtra((x) => ({ ...x, [id]: v }))} idPrefix="fam" disabled={busy} />
       </div>
 
       {kids.map((k, i) => (
@@ -108,6 +117,7 @@ export default function HouseholdForm({ maxAge, confirmed }: { maxAge: number; c
             <ItemListEditor kind="interests" items={k.faves} onChange={(faves) => setKid(k.key, { faves })} disabled={busy} />
             <GiftCardEditor cards={k.giftCards} onChange={(giftCards) => setKid(k.key, { giftCards })} disabled={busy} />
           </div>
+          <IntakeFields fields={childFields} values={k.extra} onChange={(id, v) => setKid(k.key, { extra: { ...k.extra, [id]: v } })} idPrefix={`x${k.key}`} disabled={busy} />
           <div className="field"><label htmlFor={`notes-${k.key}`}>Additional notes (private)</label><textarea id={`notes-${k.key}`} maxLength={1000} value={k.notes} onChange={(e) => setKid(k.key, { notes: e.target.value })} placeholder="Sizing details, preferences or follow-up information" /></div>
         </section>
       ))}

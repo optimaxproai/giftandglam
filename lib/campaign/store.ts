@@ -10,14 +10,16 @@ import { resolveCampaign, resolvePlatform, type CampaignConfig, type PlatformCon
 import type { DonationOffer,DonationOfferInput,DonationOfferUpdate } from "../donations";
 
 export type ArchiveEntry = { year: number; name: string; savedAt: string; children: number; sponsored: number; config: CampaignConfig };
+import type { LockRow } from "../settingsLock";
+export type DesignAsset = { type: string; data: string };
 export type ConfigPair = { campaign: CampaignConfig; platform: PlatformConfig };
 export type Settings = { maxAge: number; maxAgeConfirmed: boolean; labelStock: LabelStockSetting };
 
-export type NewFamily = { parent_name: string; phone: string | null; email: string | null; story: string | null; source_label: string | null };
+export type NewFamily = { parent_name: string; phone: string | null; email: string | null; story: string | null; source_label: string | null; extra?: Record<string, string> };
 export type NewKid = Pick<
   ChildRow,
   "full_name" | "first_name" | "age" | "age_months" | "age_uncertain" | "gender" | "tops" | "coat_size" | "bottoms" | "shoes" | "wants" | "needs" | "faves" | "fav_color" | "gift_store" | "gift_amount" | "gift_cards" | "decision" | "decision_reason" | "set_aside_code" | "organizer_notes"
->;
+> & { extra?: Record<string, string> };
 
 export class CampaignError extends Error {
   constructor(message: string, public code: "invalid" | "not_found" | "conflict" | "unavailable" | "session" = "invalid") {
@@ -54,6 +56,11 @@ export interface CampaignStore {
   addArchive(entry: ArchiveEntry): Promise<void>;
   saveCampaignConfig(c: CampaignConfig): Promise<void>;
   savePlatformConfig(p: PlatformConfig): Promise<void>;
+  /** Organizer-uploaded campaign artwork (ornament, scene, logo, banner). Stored in drive_settings under design_<kind>. */
+  getLock(): Promise<LockRow | null>;
+  saveLock(row: LockRow): Promise<void>;
+  designAsset(kind: string): Promise<DesignAsset | null>;
+  saveDesignAsset(kind: string, asset: DesignAsset | null): Promise<void>;
   mineAction(a: { token: string; childId: string; action: "bought" | "release" }): Promise<boolean>;
 }
 
@@ -61,10 +68,10 @@ const nowIso = () => new Date().toISOString();
 
 /* ------------------------------------------------------------------ memory */
 
-type MemState = { children: ChildRow[]; families: Map<string, FamilyRow & { phone_norm?: string | null; email_norm?: string | null }>; sponsors: Map<string, SponsorRow & { email_norm: string }>; sponsorContacts: Map<string, SponsorContact>; sponsorFlyers: Map<string, SponsorFlyer>; sponsorLogos: Map<string, SponsorLogo>; giftItems: GiftItem[]; donationOffers:DonationOffer[]; settings: Settings; config: ConfigPair; archive: ArchiveEntry[]; no: number; code: number };
+type MemState = { children: ChildRow[]; families: Map<string, FamilyRow & { phone_norm?: string | null; email_norm?: string | null }>; sponsors: Map<string, SponsorRow & { email_norm: string }>; sponsorContacts: Map<string, SponsorContact>; sponsorFlyers: Map<string, SponsorFlyer>; sponsorLogos: Map<string, SponsorLogo>; designs: Map<string, DesignAsset>; lock: LockRow | null; giftItems: GiftItem[]; donationOffers:DonationOffer[]; settings: Settings; config: ConfigPair; archive: ArchiveEntry[]; no: number; code: number };
 
 export function emptyState(): MemState {
-  return { children: [], families: new Map(), sponsors: new Map(), sponsorContacts: new Map(), sponsorFlyers: new Map(), sponsorLogos: new Map(), giftItems: [], donationOffers:[], settings: { maxAge: DEFAULT_MAX_AGE, maxAgeConfirmed: false, labelStock: null }, config: { campaign: resolveCampaign(null), platform: resolvePlatform(null) }, archive: [], no: 0, code: 0 };
+  return { children: [], families: new Map(), sponsors: new Map(), sponsorContacts: new Map(), sponsorFlyers: new Map(), sponsorLogos: new Map(), designs: new Map(), lock: null, giftItems: [], donationOffers:[], settings: { maxAge: DEFAULT_MAX_AGE, maxAgeConfirmed: false, labelStock: null }, config: { campaign: resolveCampaign(null), platform: resolvePlatform(null) }, archive: [], no: 0, code: 0 };
 }
 
 /** In-memory store. Mirrors the database rules (angel codes, published-needs-approved, atomic claim). */
@@ -145,6 +152,19 @@ export function createMemoryStore(state: MemState = emptyState(), newRecordId = 
     },
     async savePlatformConfig(p) {
       state.config.platform = clone(p);
+    },
+    async getLock() {
+      return clone(state.lock);
+    },
+    async saveLock(row) {
+      state.lock = clone(row);
+    },
+    async designAsset(kind) {
+      return clone(state.designs.get(kind) ?? null);
+    },
+    async saveDesignAsset(kind, asset) {
+      if (asset) state.designs.set(kind, clone(asset));
+      else state.designs.delete(kind);
     },
     async getSettings() {
       return { ...state.settings };
@@ -319,8 +339,23 @@ export function createSupabaseStore(): CampaignStore {
     async savePlatformConfig(p) {
       ok(await db().from("drive_settings").upsert({ key: SETTINGS_KEYS.platform, value: p, updated_at: nowIso() }));
     },
+    async getLock() {
+      const row = ok(await db().from("drive_settings").select("value").eq("key", "settings_lock").maybeSingle()) as { value?: LockRow } | null;
+      return row?.value?.hash ? row.value : null;
+    },
+    async saveLock(row) {
+      ok(await db().from("drive_settings").upsert({ key: "settings_lock", value: row, updated_at: nowIso() }));
+    },
+    async designAsset(kind) {
+      const row = ok(await db().from("drive_settings").select("value").eq("key", `design_${kind}`).maybeSingle()) as { value?: DesignAsset } | null;
+      return row?.value?.data ? row.value : null;
+    },
+    async saveDesignAsset(kind, asset) {
+      if (asset) ok(await db().from("drive_settings").upsert({ key: `design_${kind}`, value: asset, updated_at: nowIso() }));
+      else ok(await db().from("drive_settings").delete().eq("key", `design_${kind}`));
+    },
     async getSettings() {
-      const rows = ok(await db().from("drive_settings").select("key,value")) as { key: string; value: Record<string, unknown> }[];
+      const rows = ok(await db().from("drive_settings").select("key,value").not("key", "like", "design_%")) as { key: string; value: Record<string, unknown> }[];
       const get = (k: string) => rows.find((r) => r.key === k)?.value;
       const ma = get(SETTINGS_KEYS.maxAge) as { value?: number; confirmed?: boolean } | undefined;
       const ls = get(SETTINGS_KEYS.labelStock) as { value?: LabelStockSetting } | undefined;

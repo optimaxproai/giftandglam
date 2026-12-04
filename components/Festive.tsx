@@ -92,8 +92,7 @@ export async function SiteShell({ children, hero, admin = false }: { children: R
                         <Link href="/admin/print">Print Gift Labels</Link>
                       </div>
                     </details>
-                    <Link href="/admin/settings">Campaign Settings</Link>
-                    <Link href="/admin/account">Settings</Link>
+                    <Link href="/admin/settings">Settings</Link>
                   </div>
                   <Link href="/">View tree</Link>
                 </>

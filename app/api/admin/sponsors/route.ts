@@ -29,9 +29,18 @@ export async function POST(req: Request) {
   if (!form) return NextResponse.json({ error: "Couldn't read the form." }, { status: 400 });
   const field = (key: string) => String(form.get(key) || "");
   const id = z.string().uuid().nullable().safeParse(field("id") || null);
-  const parsed = SponsorContactSchema.safeParse({
+  // Quick mode (the table's checkboxes and logo button): change only what was sent, keep everything else as saved.
+  const quick = field("quick") === "true";
+  const existing = quick && id.success && id.data ? (await (await getCampaign()).store.listSponsorContacts()).find((c) => c.id === id.data) : null;
+  if (quick && !existing) return NextResponse.json({ error: "Sponsor not found." }, { status: 404 });
+  const flag = (key: string, saved: boolean | undefined, fallback: boolean) => (form.has(key) ? field(key) === "true" : quick ? saved ?? fallback : field(key) === "true");
+  const parsed = SponsorContactSchema.safeParse(quick && existing ? {
+    name: existing.name, organization: existing.organization, email: existing.email, phone: existing.phone, notes: existing.notes, links: existing.links,
+    display: flag("display", existing.display, false), show_name: flag("showName", existing.show_name, true), show_org: flag("showOrg", existing.show_org, true), show_links: flag("showLinks", existing.show_links, true), show_logo: flag("showLogo", existing.show_logo, true),
+  } : {
     name: field("name"), organization: field("organization"), email: field("email").trim(),
     phone: field("phone"), notes: field("notes"), display: field("display") === "true", links: form.getAll("links").filter((value) => typeof value === "string" && value.trim()),
+    show_name: field("showName") === "true", show_org: field("showOrg") === "true", show_links: field("showLinks") === "true", show_logo: field("showLogo") === "true",
   });
   if (!id.success || !parsed.success) return NextResponse.json({ error: parsed.success ? "Invalid sponsor." : parsed.error.issues[0].message }, { status: 400 });
   let flyer: SponsorFlyer | null | undefined = field("removeFlyer") === "true" ? null : undefined;

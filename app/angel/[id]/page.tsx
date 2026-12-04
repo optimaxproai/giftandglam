@@ -1,3 +1,4 @@
+import { sponsorFacts } from "@/lib/extraLabels";
 import { ageText, ageShort } from "@/lib/age";
 import { getSponsorStore } from "@/lib/review-sponsorship";
 import Link from "next/link";
@@ -49,6 +50,7 @@ export default async function AngelPage({ params }: { params: { id: string } }) 
             {c.bottoms && <div className="fact"><small>Pants</small>{c.bottoms}</div>}
             {c.shoes && <div className="fact"><small>Shoes</small>{c.shoes}</div>}
             {c.favColor && <div className="fact"><small>Favorite color</small>{c.favColor}</div>}
+            {sponsorFacts(c).map(([k, v]) => <div className="fact" key={k}><small>{k}</small>{v}</div>)}
           </div>
           <div className="two">
             <List title="Wants" items={c.wants} />

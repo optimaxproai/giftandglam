@@ -1,16 +1,9 @@
 "use client";
 import { useEffect, useState } from "react";
 
-const MESSAGES = [
-  "Every child on this tree has a wish, and you can be the one who makes it come true. Choose an angel today and give a child a Christmas to remember.",
-  "For ten years, this community has shown up for its children. This Christmas, we’re asking you to help us do it again.",
-  "These angels are our neighbors’ children, right here in our community. Click an ornament to meet one and find the perfect way to bless them.",
-  "Sponsor an angel and you provide that child’s Christmas. Shop their wish list, with at least 3–4 gifts, and watch a small gift become a big memory.",
-  "Little faces will light up on Christmas morning, and it all begins with someone like you. Pick an ornament and start a child’s story of joy.",
-];
 
 /** A large gift box that cycles through warm messages. Every message sits in the same grid cell, so the box is always as tall as the longest one and never jumps. */
-export default function GiftMessage() {
+export default function GiftMessage({ messages: MESSAGES }: { messages: string[] }) {
   const [i, setI] = useState(0);
   useEffect(() => {
     const t = setInterval(() => setI((n) => (n + 1) % MESSAGES.length), 7000);

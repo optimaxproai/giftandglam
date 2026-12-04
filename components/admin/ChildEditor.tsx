@@ -8,6 +8,8 @@ import SizeField from "./SizeField";
 import GiftCardEditor from "./GiftCardEditor";
 import { cleanGiftCards, type GiftCard } from "@/lib/giftCards";
 import { AGE_HINT, ageInputValue, parseAgeInput } from "@/lib/age";
+import IntakeFields from "./IntakeFields";
+import { activeFields, type IntakeConfig } from "@/lib/intake";
 
 export type EditChild = {
   id: string;
@@ -28,15 +30,18 @@ export type EditChild = {
   photoPublic: boolean;
   approved: boolean;
   notes: string;
+  /** Extra intake answers by field id (favorite color is separate). */
+  extra: Record<string, string>;
 };
-export type EditFamily = { parentName: string; phone: string; email: string; story: string };
+export type EditFamily = { parentName: string; phone: string; email: string; story: string; extra: Record<string, string> };
 
 async function post(body: unknown): Promise<string | null> {
   const res = await fetch("/api/admin/child", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
   if (res.ok) return null;
   return (await res.json().catch(() => ({}))).error || "Couldn't save";
 }
-export default function ChildEditor({ child, family }: { child: EditChild; family: EditFamily }) {
+export default function ChildEditor({ child, family, intake }: { child: EditChild; family: EditFamily; intake: IntakeConfig }) {
+  const childFields = activeFields(intake, "child"), familyFields = activeFields(intake, "family");
   const router = useRouter();
   const [c, setC] = useState(child);
   const [f, setF] = useState(family);
@@ -70,8 +75,9 @@ export default function ChildEditor({ child, family }: { child: EditChild; famil
         fav_color: c.favColor || null,
         gift_cards: cleanGiftCards(c.giftCards),
         organizer_notes: c.notes || null,
+        extra: Object.fromEntries(childFields.filter((x) => x.id !== "favColor").map((x) => [x.id, c.extra[x.id] || ""])),
       },
-      family: { parent_name: f.parentName, phone: f.phone || null, email: f.email || null, story: f.story || null },
+      family: { parent_name: f.parentName, phone: f.phone || null, email: f.email || null, story: f.story || null, extra: Object.fromEntries(familyFields.map((x) => [x.id, f.extra[x.id] || ""])) },
     });
     setBusy(false);
     setMsg(err ? { ok: false, t: err } : { ok: true, t: "Saved." });
@@ -127,7 +133,7 @@ export default function ChildEditor({ child, family }: { child: EditChild; famil
           <ItemListEditor kind="interests" items={c.faves} onChange={(faves) => set({ faves })} disabled={busy} />
           <GiftCardEditor cards={c.giftCards} onChange={(giftCards) => set({ giftCards })} disabled={busy} />
         </div>
-        <div className="field"><label className="lbl" htmlFor="fc">Favorite color</label><input id="fc" value={c.favColor} onChange={(e) => set({ favColor: e.target.value })} /></div>
+        <IntakeFields fields={childFields} values={{ ...c.extra, favColor: c.favColor }} onChange={(id, v) => (id === "favColor" ? set({ favColor: v }) : set({ extra: { ...c.extra, [id]: v } }))} idPrefix="cx" disabled={busy} />
       </div>
 
       <div className="panel private">

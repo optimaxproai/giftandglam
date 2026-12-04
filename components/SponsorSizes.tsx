@@ -1,4 +1,5 @@
 import type { PublicChild } from "@/lib/types";
+import { sponsorFacts } from "@/lib/extraLabels";
 
 export default function SponsorSizes({ child }: { child: PublicChild }) {
   const fields = [
@@ -8,6 +9,7 @@ export default function SponsorSizes({ child }: { child: PublicChild }) {
     ["Shoes", child.shoes],
   ];
   if (child.favColor) fields.push(["Favorite color", child.favColor]);
+  fields.push(...sponsorFacts(child));
 
   return (
     <dl className="facts sponsor-sizes" aria-label="Angel sizes and preferences">

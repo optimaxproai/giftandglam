@@ -1,3 +1,4 @@
+import { sponsorFacts } from "./extraLabels";
 import { ageText, ageShort } from "./age";
 import { DRIVE, onlineOrderNote } from "./drive";
 import type { PublicChild } from "./types";
@@ -19,7 +20,7 @@ const list = (title: string, items: string[]) =>
 /** Festive HTML email sent to a donor right after they adopt an angel. Public angel details only: never a child's name, photo, or family details. */
 export function adoptionEmailHtml(opts: { firstName: string | null; c: PublicChild; link: string; childName?: string }) {
   const { c, link } = opts;
-  const sizes = [c.tops && `Shirt: ${c.tops}`, c.coat_size && `Coat: ${c.coat_size}`, c.bottoms && `Pants: ${c.bottoms}`, c.shoes && `Shoes: ${c.shoes}`, c.favColor && `Favorite color: ${c.favColor}`].filter((v): v is string => !!v);
+  const sizes = [c.tops && `Shirt: ${c.tops}`, c.coat_size && `Coat: ${c.coat_size}`, c.bottoms && `Pants: ${c.bottoms}`, c.shoes && `Shoes: ${c.shoes}`, c.favColor && `Favorite color: ${c.favColor}`, ...sponsorFacts(c).map(([k, v]) => `${k}: ${v}`)].filter((v): v is string => !!v);
   const who = [c.age === null ? "" : ageText(c.age, c.ageMonths), c.gender || ""].filter(Boolean).join(" · ");
   const snow = "✦ &nbsp; ❄ &nbsp; ✦ &nbsp; ❄ &nbsp; ✦";
   const ship = esc(onlineOrderNote()).replace(esc(`${DRIVE.shipByLong} (12/8/26)`), `<b>${esc(DRIVE.shipByLong)} (12/8/26)</b>`);

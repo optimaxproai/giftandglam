@@ -21,7 +21,7 @@ describe("campaign settings", () => {
   it("only lets organizers pick ready campaign types and artwork unless the platform allows more", () => {
     expect(allowedChoices(DEFAULT_PLATFORM).motifs).toEqual(["tree", "gift", "star"]);
     expect(violatesPlatform({ ...DEFAULT_CAMPAIGN, motif: "lantern" }, DEFAULT_PLATFORM)).toMatch(/artwork/);
-    expect(violatesPlatform({ ...DEFAULT_CAMPAIGN, type: "care" }, DEFAULT_PLATFORM)).toMatch(/type/);
+    expect(violatesPlatform({ ...DEFAULT_CAMPAIGN, type: "care" }, DEFAULT_PLATFORM)).toBeNull(); // every campaign type is open
     const open = { ...DEFAULT_PLATFORM, features: { ...DEFAULT_PLATFORM.features, moreArtwork: true, moreCampaignTypes: true } };
     expect(violatesPlatform({ ...DEFAULT_CAMPAIGN, motif: "lantern", type: "care" }, open)).toBeNull();
   });

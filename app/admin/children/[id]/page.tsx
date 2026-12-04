@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { SiteShell } from "@/components/Festive";
 import { Ornament } from "@/components/Ornament";
 import ChildEditor from "@/components/admin/ChildEditor";
+import { loadConfig } from "@/lib/campaignView";
 import SponsorshipPanel from "@/components/admin/SponsorshipPanel";
 import { getCampaign } from "@/lib/campaign";
 import { displaySponsorName, donorNames } from "@/lib/sponsorDisplay";
@@ -41,8 +42,9 @@ export default async function AdminChild({ params }: { params: { id: string } })
       </div>
       <div className="cols">
         <ChildEditor
-          child={{ id: c.id, fullName: c.full_name, age: c.age, ageMonths: c.age_months ?? null, gender: c.gender, tops: c.tops || "", coatSize: c.coat_size || "", bottoms: c.bottoms || "", shoes: c.shoes || "", wants: c.wants, needs: c.needs, faves: c.faves, favColor: c.fav_color || "", giftCards: readGiftCards(c), photo: !!c.photo_path, photoPublic: c.photo_public, approved: c.approved, notes: c.organizer_notes || "" }}
-          family={{ parentName: fam?.parent_name || "", phone: fam?.phone || "", email: fam?.email || "", story: fam?.story || "" }}
+          child={{ id: c.id, fullName: c.full_name, age: c.age, ageMonths: c.age_months ?? null, gender: c.gender, tops: c.tops || "", coatSize: c.coat_size || "", bottoms: c.bottoms || "", shoes: c.shoes || "", wants: c.wants, needs: c.needs, faves: c.faves, favColor: c.fav_color || "", giftCards: readGiftCards(c), photo: !!c.photo_path, photoPublic: c.photo_public, approved: c.approved, notes: c.organizer_notes || "", extra: c.extra || {} }}
+          family={{ parentName: fam?.parent_name || "", phone: fam?.phone || "", email: fam?.email || "", story: fam?.story || "", extra: fam?.extra || {} }}
+          intake={(await loadConfig()).campaign.intake}
         />
         <div style={{ display: "grid", gap: 16 }}>
           <div className="panel private">

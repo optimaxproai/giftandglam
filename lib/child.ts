@@ -1,5 +1,6 @@
 import type { ChildRow, PublicChild } from "./types";
 import { readGiftCards } from "./giftCards";
+import { sponsorExtras } from "./intake";
 
 /** Children on the public tree: published (`approved`) AND decided "approved" AND holding an angel code. */
 export const onTree = (c: ChildRow) => c.approved && c.decision === "approved" && !!c.angel_code;
@@ -31,6 +32,7 @@ export function toPublic(c: ChildRow, all: ChildRow[]): PublicChild {
     needs: c.needs,
     faves: c.faves,
     favColor: c.fav_color,
+    extras: sponsorExtras(c.extra),
     gift: gifts[0] ?? null,
     gifts,
     available: c.status === "available",
