@@ -293,4 +293,14 @@ describe("batch print layouts", () => {
     await c.saveLabelStock(null);
     expect(defaultStock((await store.getSettings()).labelStock).id).toBe("cardstock");
   });
+  it("stores campaign and platform settings separately, merged over defaults", async () => {
+    const { store } = fresh();
+    const before = await store.getConfig();
+    expect(before.campaign.childWord).toBe("Angel");
+    await store.saveCampaignConfig({ ...before.campaign, name: "Spring Drive", motif: "gift", childWord: "Gift" });
+    await store.savePlatformConfig({ ...before.platform, paused: true });
+    const after = await store.getConfig();
+    expect(after.campaign.name).toBe("Spring Drive");
+    expect(after.platform.paused).toBe(true);
+  });
 });

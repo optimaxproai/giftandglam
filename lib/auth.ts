@@ -34,3 +34,11 @@ export async function requireAdmin() {
   if (!u) redirect("/admin/login");
   return u;
 }
+
+/** OptiMaxProAI's own accounts (ANGEL_PLATFORM_EMAILS). Must also be a confirmed organizer. Unlocks the locked platform settings. */
+export async function platformUser(): Promise<{ email: string } | null> {
+  const user = await adminUser();
+  if (!user) return null;
+  if (demoMode()) return user;
+  return parseAdminEmails(process.env.ANGEL_PLATFORM_EMAILS).includes(user.email) ? user : null;
+}

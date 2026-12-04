@@ -1,0 +1,169 @@
+import { z } from "zod";
+
+/**
+ * Campaign settings an organizer controls, and platform settings only OptiMaxProAI controls.
+ * Defaults reproduce the 2026 Christmas angel tree exactly, so nothing changes until someone edits a setting.
+ */
+
+export type MotifId = "tree" | "gift" | "star" | "heart" | "snow" | "lantern" | "candle" | "sun";
+/** `ready` motifs are available to every organizer. The rest need the platform switch "More artwork". */
+export const MOTIFS: { id: MotifId; name: string; note: string; child: string; cta: string; ready: boolean }[] = [
+  { id: "tree", name: "Tree", note: "Round ornaments on a tree", child: "Angel", cta: "Adopt an Angel", ready: true },
+  { id: "gift", name: "Gift boxes", note: "Wrapped boxes to open", child: "Gift", cta: "Pick a Gift Box", ready: true },
+  { id: "star", name: "Stars", note: "A sky of stars", child: "Star", cta: "Choose a Star", ready: true },
+  { id: "heart", name: "Hearts", note: "Simple and year-round", child: "Heart", cta: "Pick a Heart", ready: false },
+  { id: "snow", name: "Snowflakes", note: "Winter, no holiday tie", child: "Snowflake", cta: "Pick a Snowflake", ready: false },
+  { id: "lantern", name: "Lanterns", note: "Festival of lights style", child: "Lantern", cta: "Light a Lantern", ready: false },
+  { id: "candle", name: "Candles", note: "Menorah or Kwanzaa style", child: "Candle", cta: "Light a Candle", ready: false },
+  { id: "sun", name: "Sunbursts", note: "Spring, back to school", child: "Sunburst", cta: "Pick a Sunburst", ready: false },
+];
+export const MOTIF_IDS = MOTIFS.map((m) => m.id) as [MotifId, ...MotifId[]];
+
+export const TRADITIONS = [
+  { id: "christmas", name: "Christmas", greeting: "Merry Christmas" },
+  { id: "hanukkah", name: "Hanukkah", greeting: "Happy Hanukkah" },
+  { id: "kwanzaa", name: "Kwanzaa", greeting: "Happy Kwanzaa" },
+  { id: "diwali", name: "Diwali", greeting: "Happy Diwali" },
+  { id: "eid", name: "Eid", greeting: "Eid Mubarak" },
+  { id: "lunar", name: "Lunar New Year", greeting: "Happy New Year" },
+  { id: "winter", name: "Winter / non-religious", greeting: "Happy Holidays" },
+  { id: "none", name: "No celebration", greeting: "Thinking of you" },
+] as const;
+export const TRADITION_IDS = TRADITIONS.map((t) => t.id) as [string, ...string[]];
+
+/** Color sets. `bg` is the deep header color, `accent` the highlight (buttons, ornaments). */
+export const PALETTES = [
+  { id: "evergreen", name: "Evergreen & gold", bg: "#14573a", deep: "#0c2a20", accent: "#e6b440" },
+  { id: "berry", name: "Berry & cream", bg: "#7a1233", deep: "#3d0a1a", accent: "#f2c14e" },
+  { id: "midnight", name: "Midnight & silver", bg: "#13214a", deep: "#0a1228", accent: "#cfd8e8" },
+  { id: "violet", name: "Purple & green", bg: "#4b2a7a", deep: "#26163f", accent: "#7ddc9a" },
+  { id: "sunrise", name: "Sunrise", bg: "#b8481a", deep: "#5e230c", accent: "#ffd27a" },
+] as const;
+export const PALETTE_IDS = PALETTES.map((p) => p.id) as [string, ...string[]];
+
+export const CAMPAIGN_TYPES = [
+  { id: "season", name: "Seasonal giving", note: "December holiday drive", ready: true },
+  { id: "school", name: "Back to school", note: "Supplies and clothing", ready: false },
+  { id: "care", name: "Children in care", note: "Hospital or long-term illness", ready: false },
+  { id: "relief", name: "Disaster relief", note: "Families rebuilding", ready: false },
+  { id: "food", name: "Food & essentials", note: "Pantry and household needs", ready: false },
+  { id: "custom", name: "Custom campaign", note: "Build your own", ready: false },
+] as const;
+export const CAMPAIGN_TYPE_IDS = CAMPAIGN_TYPES.map((t) => t.id) as [string, ...string[]];
+
+const text = (max: number, min = 0) => z.string().trim().min(min).max(max);
+const day = z.union([z.literal(""), z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use a date like 2027-12-10.")]);
+
+export const CampaignConfigSchema = z.object({
+  type: z.enum(CAMPAIGN_TYPE_IDS),
+  name: text(120, 1),
+  year: z.number().int().min(2024).max(2100),
+  organization: text(160),
+  welcome: text(300),
+  heroHeadline: text(120, 1),
+  dates: z.object({ registerFrom: day, registerUntil: day, treeOpens: day, giftsDue: day, eventDay: day }),
+  motif: z.enum(MOTIF_IDS),
+  tradition: z.enum(TRADITION_IDS),
+  greeting: text(60, 1),
+  childWord: text(24, 1),
+  sponsorWord: text(24, 1),
+  ctaWord: text(40, 1),
+  palette: z.enum(PALETTE_IDS),
+});
+export type CampaignConfig = z.infer<typeof CampaignConfigSchema>;
+
+export const DEFAULT_CAMPAIGN: CampaignConfig = {
+  type: "season",
+  name: "Christmas Gift Drive 2026",
+  year: 2026,
+  organization: "Paradigm & Oh MyMy's Gift & Glam",
+  welcome: "Thank you for helping make Christmas brighter for a child!",
+  heroHeadline: "Help us bless a child this Christmas.",
+  dates: { registerFrom: "", registerUntil: "", treeOpens: "", giftsDue: "2026-12-10", eventDay: "2026-12-12" },
+  motif: "tree",
+  tradition: "christmas",
+  greeting: "Merry Christmas",
+  childWord: "Angel",
+  sponsorWord: "Sponsor",
+  ctaWord: "Adopt an Angel",
+  palette: "evergreen",
+};
+
+/** Locked settings. Only a platform user (OptiMaxProAI) can read or change these. */
+export const PlatformConfigSchema = z.object({
+  plan: z.enum(["community", "standard", "pro"]),
+  limits: z.object({
+    maxChildren: z.number().int().min(1).max(100000),
+    maxOrganizers: z.number().int().min(1).max(1000),
+    emailsPerMonth: z.number().int().min(0).max(10000000),
+  }),
+  features: z.object({
+    moreCampaignTypes: z.boolean(),
+    moreArtwork: z.boolean(),
+    textMessages: z.boolean(),
+    aiHelpers: z.boolean(),
+    partnerAgencies: z.boolean(),
+  }),
+  poweredBy: z.boolean(),
+  paused: z.boolean(),
+  pauseMessage: text(300),
+  legalText: text(1500),
+  requireTerms: z.boolean(),
+});
+export type PlatformConfig = z.infer<typeof PlatformConfigSchema>;
+
+export const DEFAULT_PLATFORM: PlatformConfig = {
+  plan: "community",
+  limits: { maxChildren: 300, maxOrganizers: 5, emailsPerMonth: 5000 },
+  features: { moreCampaignTypes: false, moreArtwork: false, textMessages: false, aiHelpers: false, partnerAgencies: false },
+  poweredBy: true,
+  paused: false,
+  pauseMessage: "This campaign is taking a short break. Please check back soon.",
+  legalText: "Child information is used only to run this campaign, is shown to the public by first name and age only, and is removed on the date the organizers choose.",
+  requireTerms: true,
+};
+
+/** Merge saved JSON over the defaults so a field added later never breaks an older saved campaign. */
+export function resolveCampaign(saved: unknown): CampaignConfig {
+  const merged = { ...DEFAULT_CAMPAIGN, ...(saved && typeof saved === "object" ? saved : {}) } as CampaignConfig;
+  merged.dates = { ...DEFAULT_CAMPAIGN.dates, ...(merged.dates || {}) };
+  const ok = CampaignConfigSchema.safeParse(merged);
+  return ok.success ? ok.data : DEFAULT_CAMPAIGN;
+}
+export function resolvePlatform(saved: unknown): PlatformConfig {
+  const base = saved && typeof saved === "object" ? (saved as Partial<PlatformConfig>) : {};
+  const merged = { ...DEFAULT_PLATFORM, ...base, limits: { ...DEFAULT_PLATFORM.limits, ...(base.limits || {}) }, features: { ...DEFAULT_PLATFORM.features, ...(base.features || {}) } };
+  const ok = PlatformConfigSchema.safeParse(merged);
+  return ok.success ? ok.data : DEFAULT_PLATFORM;
+}
+
+/** What this organizer may choose, given the platform switches. Enforced on the server, mirrored in the form. */
+export function allowedChoices(platform: PlatformConfig) {
+  return {
+    types: CAMPAIGN_TYPES.filter((t) => t.ready || platform.features.moreCampaignTypes).map((t) => t.id as string),
+    motifs: MOTIFS.filter((m) => m.ready || platform.features.moreArtwork).map((m) => m.id as string),
+  };
+}
+export function violatesPlatform(cfg: CampaignConfig, platform: PlatformConfig): string | null {
+  const a = allowedChoices(platform);
+  if (!a.types.includes(cfg.type)) return "That campaign type isn't available yet.";
+  if (!a.motifs.includes(cfg.motif)) return "That artwork isn't available yet.";
+  return null;
+}
+
+export const paletteFor = (id: string) => PALETTES.find((p) => p.id === id) ?? PALETTES[0];
+
+/** CSS variable overrides for the chosen palette. Empty for the default so the original look is untouched. */
+export function paletteCss(id: string): string {
+  if (id === "evergreen") return "";
+  const p = paletteFor(id);
+  return `:root{--pine:${p.bg};--night:${p.deep};--gold:${p.accent}}`;
+}
+
+/** Whole-date label such as "Dec 10" from an ISO day, or null when no date is set. */
+export function dayLabel(iso: string, long = false): string | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+  if (!m) return null;
+  const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
+  return d.toLocaleDateString("en-US", { month: long ? "long" : "short", day: "numeric", timeZone: "UTC" });
+}

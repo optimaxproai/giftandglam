@@ -578,3 +578,9 @@ tr.notes-row textarea { display: block; width: 100%; max-width: 100%; min-width:
 .sponsor-list { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; }
 .sponsor-list li { background: #fff; border: 1px solid #e3ebe6; border-radius: 12px; padding: 12px; text-align: center; }
 .sponsor-logo { max-width: 100%; max-height: 90px; object-fit: contain; margin-bottom: 6px; }
+
+/* Artwork shape chosen under Campaign settings > Look & wording */
+button[data-motif="gift"] { border-radius: 7px !important; }
+button[data-motif="gift"]::before { top: -5px !important; left: calc(50% - 14px) !important; width: 28px !important; height: 8px !important; border-radius: 3px !important; background: linear-gradient(90deg, #f2ce6e, #fff2bd, #f2ce6e) !important; }
+button[data-motif="star"] { border-radius: 0 !important; clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%); border: 0 !important; box-shadow: none !important; padding-top: 10px !important; }
+button[data-motif="star"]::before { display: none; }

@@ -6,8 +6,10 @@ import { DEFAULT_MAX_AGE } from "./rules";
 import type { ChildRow, FamilyRow, SponsorRow } from "../types";
 import { CONTACT_COLUMNS, type SponsorContact, type SponsorContactInput, type SponsorFlyer, type SponsorLogo } from "../sponsorContacts";
 import { requestItems, maySponsorEdit, type GiftItem, type AdminGiftEdit } from "../giftItems";
+import { resolveCampaign, resolvePlatform, type CampaignConfig, type PlatformConfig } from "../campaignConfig";
 import type { DonationOffer,DonationOfferInput,DonationOfferUpdate } from "../donations";
 
+export type ConfigPair = { campaign: CampaignConfig; platform: PlatformConfig };
 export type Settings = { maxAge: number; maxAgeConfirmed: boolean; labelStock: LabelStockSetting };
 
 export type NewFamily = { parent_name: string; phone: string | null; email: string | null; story: string | null; source_label: string | null };
@@ -46,6 +48,9 @@ export interface CampaignStore {
   listDonationOffers():Promise<DonationOffer[]>;
   updateDonationOffer(id:string,patch:DonationOfferUpdate):Promise<boolean>;
   editDonationOffer(id:string,input:DonationOfferInput):Promise<boolean>;
+  getConfig(): Promise<ConfigPair>;
+  saveCampaignConfig(c: CampaignConfig): Promise<void>;
+  savePlatformConfig(p: PlatformConfig): Promise<void>;
   mineAction(a: { token: string; childId: string; action: "bought" | "release" }): Promise<boolean>;
 }
 
@@ -53,10 +58,10 @@ const nowIso = () => new Date().toISOString();
 
 /* ------------------------------------------------------------------ memory */
 
-type MemState = { children: ChildRow[]; families: Map<string, FamilyRow & { phone_norm?: string | null; email_norm?: string | null }>; sponsors: Map<string, SponsorRow & { email_norm: string }>; sponsorContacts: Map<string, SponsorContact>; sponsorFlyers: Map<string, SponsorFlyer>; sponsorLogos: Map<string, SponsorLogo>; giftItems: GiftItem[]; donationOffers:DonationOffer[]; settings: Settings; no: number; code: number };
+type MemState = { children: ChildRow[]; families: Map<string, FamilyRow & { phone_norm?: string | null; email_norm?: string | null }>; sponsors: Map<string, SponsorRow & { email_norm: string }>; sponsorContacts: Map<string, SponsorContact>; sponsorFlyers: Map<string, SponsorFlyer>; sponsorLogos: Map<string, SponsorLogo>; giftItems: GiftItem[]; donationOffers:DonationOffer[]; settings: Settings; config: ConfigPair; no: number; code: number };
 
 export function emptyState(): MemState {
-  return { children: [], families: new Map(), sponsors: new Map(), sponsorContacts: new Map(), sponsorFlyers: new Map(), sponsorLogos: new Map(), giftItems: [], donationOffers:[], settings: { maxAge: DEFAULT_MAX_AGE, maxAgeConfirmed: false, labelStock: null }, no: 0, code: 0 };
+  return { children: [], families: new Map(), sponsors: new Map(), sponsorContacts: new Map(), sponsorFlyers: new Map(), sponsorLogos: new Map(), giftItems: [], donationOffers:[], settings: { maxAge: DEFAULT_MAX_AGE, maxAgeConfirmed: false, labelStock: null }, config: { campaign: resolveCampaign(null), platform: resolvePlatform(null) }, no: 0, code: 0 };
 }
 
 /** In-memory store. Mirrors the database rules (angel codes, published-needs-approved, atomic claim). */
@@ -122,6 +127,15 @@ export function createMemoryStore(state: MemState = emptyState(), newRecordId = 
       const f = state.families.get(id);
       if (!f) throw new CampaignError("Household not found.", "not_found");
       Object.assign(f, patch);
+    },
+    async getConfig() {
+      return clone(state.config);
+    },
+    async saveCampaignConfig(c) {
+      state.config.campaign = clone(c);
+    },
+    async savePlatformConfig(p) {
+      state.config.platform = clone(p);
     },
     async getSettings() {
       return { ...state.settings };
@@ -235,7 +249,7 @@ function ok<T>(res: { data: T; error: { message: string } | null }): T {
   return res.data;
 }
 
-const SETTINGS_KEYS = { maxAge: "max_age", labelStock: "label_stock" } as const;
+const SETTINGS_KEYS = { maxAge: "max_age", labelStock: "label_stock", campaign: "campaign_config", platform: "platform_config" } as const;
 
 export function createSupabaseStore(): CampaignStore {
   return {
@@ -276,6 +290,17 @@ export function createSupabaseStore(): CampaignStore {
     },
     async patchFamily(id, patch) {
       ok(await db().from("families").update(patch).eq("id", id));
+    },
+    async getConfig() {
+      const rows = ok(await db().from("drive_settings").select("key,value").in("key", [SETTINGS_KEYS.campaign, SETTINGS_KEYS.platform])) as { key: string; value: unknown }[];
+      const get = (k: string) => rows.find((r) => r.key === k)?.value;
+      return { campaign: resolveCampaign(get(SETTINGS_KEYS.campaign)), platform: resolvePlatform(get(SETTINGS_KEYS.platform)) };
+    },
+    async saveCampaignConfig(c) {
+      ok(await db().from("drive_settings").upsert({ key: SETTINGS_KEYS.campaign, value: c, updated_at: nowIso() }));
+    },
+    async savePlatformConfig(p) {
+      ok(await db().from("drive_settings").upsert({ key: SETTINGS_KEYS.platform, value: p, updated_at: nowIso() }));
     },
     async getSettings() {
       const rows = ok(await db().from("drive_settings").select("key,value")) as { key: string; value: Record<string, unknown> }[];
