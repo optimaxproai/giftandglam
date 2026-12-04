@@ -7,6 +7,9 @@ import { sponsorSession } from "@/lib/sponsor-session";
 import CampaignImpact from "@/components/CampaignImpact";
 import { getCampaign } from "@/lib/campaign";
 import SponsorsList from "@/components/SponsorsList";
+import { adminUser } from "@/lib/auth";
+import { loadConfig, treeWording } from "@/lib/campaignView";
+import { paletteCss } from "@/lib/campaignConfig";
 import { publicSponsors, type PublicSponsor } from "@/lib/sponsorContacts";
 import ShareCampaign from "@/components/ShareCampaign";
 
@@ -33,10 +36,14 @@ export default async function Home({searchParams}: {searchParams?: {angel?: stri
     hasSponsorSession = session.status === "fulfilled" && !!session.value;
   } catch { failed = true; }
   // Public: name, business and website only. Contact details and notes stay organizer-only.
+  const { campaign: cfg, platform } = await loadConfig();
   let sponsors: PublicSponsor[] = [];
   try { sponsors = publicSponsors(await (await getCampaign()).store.listSponsorContacts()); } catch { sponsors = []; }
-  return <SiteShell hero={<InteractiveTree key={searchParams?.angel || "tree"} kids={kids} failed={failed} totals={totals} initialCode={searchParams?.angel} hasSponsorSession={hasSponsorSession}/> }>
-    <p className="campaign-thanks">Thank you for helping make Christmas brighter for a child!</p>
+  if (platform.paused && !(await adminUser())) return <SiteShell><section className="panel" style={{ textAlign: "center", marginTop: 24 }}><h2>{cfg.name}</h2><p>{platform.pauseMessage}</p></section></SiteShell>;
+  return <SiteShell hero={<InteractiveTree key={searchParams?.angel || "tree"} kids={kids} failed={failed} totals={totals} initialCode={searchParams?.angel} hasSponsorSession={hasSponsorSession} w={treeWording(cfg)}/> }>
+    {paletteCss(cfg.palette) && <style>{paletteCss(cfg.palette)}</style>}
+    {platform.paused && <div className="banner-warn" role="status">{platform.pauseMessage}</div>}
+    <p className="campaign-thanks">{cfg.welcome}</p>
     {totals && <CampaignImpact totals={totals}/>}
     <SponsorsList sponsors={sponsors}/>
     <ShareCampaign/>

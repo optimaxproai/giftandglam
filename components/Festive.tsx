@@ -4,6 +4,8 @@ import { DRIVE } from "@/lib/drive";
 import { demoMode } from "@/lib/demo";
 import { reviewMode } from "@/lib/mode";
 import Countdown from "@/components/Countdown";
+import { loadConfig } from "@/lib/campaignView";
+import { dayLabel } from "@/lib/campaignConfig";
 
 /** Deterministic flakes (no randomness, so server and client markup match). */
 export function Snow() {
@@ -53,7 +55,8 @@ export function Tree({ size = 38 }: { size?: number }) {
   );
 }
 
-export function SiteShell({ children, hero, admin = false }: { children: ReactNode; hero?: ReactNode; admin?: boolean }) {
+export async function SiteShell({ children, hero, admin = false }: { children: ReactNode; hero?: ReactNode; admin?: boolean }) {
+  const { campaign } = await loadConfig();
   return (
     <>
       {reviewMode() ? (
@@ -70,7 +73,7 @@ export function SiteShell({ children, hero, admin = false }: { children: ReactNo
               <Tree />
               <span>
                 Virtual Angel Tree
-                <small>{admin ? "Organizer console" : DRIVE.name}</small>
+                <small>{admin ? "Organizer console" : campaign.name}</small>
               </span>
             </Link>
             {!admin && <Countdown />}
@@ -89,6 +92,7 @@ export function SiteShell({ children, hero, admin = false }: { children: ReactNo
                         <Link href="/admin/print">Print Gift Labels</Link>
                       </div>
                     </details>
+                    <Link href="/admin/settings">Campaign Settings</Link>
                     <Link href="/admin/account">Settings</Link>
                   </div>
                   <Link href="/">View tree</Link>
@@ -115,10 +119,11 @@ export function SiteShell({ children, hero, admin = false }: { children: ReactNo
   );
 }
 
-export function Footer() {
+export async function Footer() {
+  const { campaign, platform } = await loadConfig();
   return (
     <>
-      <p className="foot">A community project built with OptiMaxProAI. Every gift is returned unwrapped by {DRIVE.returnByLabel}.</p>
+      <p className="foot">{platform.poweredBy ? "A community project built with OptiMaxProAI. " : ""}Every gift is returned unwrapped by {dayLabel(campaign.dates.giftsDue) ?? DRIVE.returnByLabel}.</p>
       <nav className="foot-links" aria-label="Legal and contact">
         <Link href="/privacy">Privacy Policy</Link>
         <Link href="/terms">Terms of Use</Link>
