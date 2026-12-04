@@ -6,8 +6,7 @@ import type { Tab } from "@/lib/settingsTabs";
 import TreePageTab from "./settings/TreePageTab";
 import IntakeTab from "./settings/IntakeTab";
 import DesignTab from "./settings/DesignTab";
-import AccountForm from "./AccountForm";
-import SettingsBar from "./SettingsBar";
+import AccountSection from "./AccountSection";
 import { applyPreset } from "@/lib/campaignPresets";
 import {
   CAMPAIGN_TYPES, MOTIFS, PALETTES, TRADITIONS, allowedChoices, paletteFor, resolvePlatform,
@@ -176,23 +175,7 @@ export default function CampaignSettings({ initialCampaign, initialPlatform, ctx
 
       {tab === "intake" && <IntakeTab c={c} update={(fn) => { setC((x) => ({ ...x, intake: fn(x.intake) })); setDirty(true); setMsg(null); }} />}
 
-      {tab === "account" && <>
-        <section className="panel"><h3>Signed in as</h3><p>{ctx.email}</p></section>
-        <section className="panel"><h3>Season age limit</h3><SettingsBar maxAge={ctx.maxAge} confirmed={ctx.maxAgeConfirmed} /></section>
-        <div className="cols" style={{ gridTemplateColumns: "1fr 1fr" }}>
-          <AccountForm />
-          <div className="panel">
-            <h3 style={{ marginBottom: 8 }}>Other ways in</h3>
-            <ul className="list" style={{ paddingLeft: 18 }}>
-              <li>Password (set it here).</li>
-              <li>Email link, opened in the same browser.</li>
-              <li>Email code, which works on any device.</li>
-              <li>Forgot password on the sign-in page sends a reset link.</li>
-            </ul>
-            <form action="/auth/signout" method="post" style={{ marginTop: 16 }}><button className="btn ghost" type="submit">Sign out</button></form>
-          </div>
-        </div>
-      </>}
+      {tab === "account" && <AccountSection email={ctx.email} maxAge={ctx.maxAge} maxAgeConfirmed={ctx.maxAgeConfirmed} />}
 
       {tab === "gifts" && <>
         <section className="panel">

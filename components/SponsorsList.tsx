@@ -11,7 +11,7 @@ export default function SponsorsList({ sponsors }: { sponsors: PublicSponsor[] }
         {sponsors.map((s) => (
           <li key={s.id}>
             {s.hasLogo && <div><img src={`/api/sponsor-logo/${s.id}`} alt={`${s.organization || s.name} logo`} className="sponsor-logo" loading="lazy" /></div>}
-            <b>{s.name}</b>{s.organization && <span className="muted"> · {s.organization}</span>}
+            {s.name && <b>{s.name}</b>}{s.organization && (s.name ? <span className="muted"> · {s.organization}</span> : <b>{s.organization}</b>)}
             {s.links.map((l, i) => { let host = l; try { host = new URL(l).hostname.replace(/^www\./, ""); } catch {} return <div key={i}><a href={l} target="_blank" rel="noopener noreferrer">{host}</a></div>; })}
           </li>
         ))}

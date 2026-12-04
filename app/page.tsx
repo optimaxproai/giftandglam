@@ -49,7 +49,7 @@ export default async function Home({searchParams}: {searchParams?: {angel?: stri
     {platform.paused && <div className="banner-warn" role="status">{platform.pauseMessage}</div>}
     {cfg.page.show.thanks && <p className="campaign-thanks">{cfg.welcome}</p>}
     {totals && cfg.page.show.impact && <CampaignImpact totals={totals} year={cfg.year} childWord={cfg.childWord} christmas={cfg.tradition === "christmas"}/>}
-    {cfg.sponsors.showOnTree && <SponsorsList sponsors={sponsors}/>}
+    {cfg.sponsors.showOnTree && (sponsors.length ? <SponsorsList sponsors={sponsors}/> : (await adminUser()) && <p className="banner-warn" role="note">Organizers only: the Our Sponsors section appears here once a sponsor is set to Display. Tick Display (and upload a logo) under <a href="/admin/sponsors">Sponsors &amp; Donations</a>, Sponsor contacts.</p>)}
     {cfg.page.show.share && <ShareCampaign/>}
   </SiteShell>;
 }

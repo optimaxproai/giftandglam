@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { adminUser, platformUser } from "@/lib/auth";
+import { settingsUnlocked } from "@/lib/settingsAccess";
 import { getCampaign } from "@/lib/campaign";
 import { forceSettingsSync } from "@/lib/campaign/index";
 import { CampaignConfigSchema, PlatformConfigSchema, nextYear, violatesPlatform } from "@/lib/campaignConfig";
@@ -16,6 +17,7 @@ const Body = z.union([
 /** Organizers read and save the campaign settings. The platform block is returned and saved only for OptiMaxProAI accounts. */
 export async function GET() {
   if (!(await adminUser())) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
+  if (!(await settingsUnlocked())) return NextResponse.json({ error: "Campaign settings are locked." }, { status: 403 });
   const { store } = await getCampaign();
   const cfg = await store.getConfig();
   const isPlatform = !!(await platformUser());
@@ -25,6 +27,7 @@ export async function GET() {
 export async function POST(req: Request) {
   const user = await adminUser();
   if (!user) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
+  if (!(await settingsUnlocked())) return NextResponse.json({ error: "Campaign settings are locked." }, { status: 403 });
   const parsed = Body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message || "Invalid settings." }, { status: 400 });
   const { store } = await getCampaign();

@@ -10,6 +10,7 @@ import { resolveCampaign, resolvePlatform, type CampaignConfig, type PlatformCon
 import type { DonationOffer,DonationOfferInput,DonationOfferUpdate } from "../donations";
 
 export type ArchiveEntry = { year: number; name: string; savedAt: string; children: number; sponsored: number; config: CampaignConfig };
+import type { LockRow } from "../settingsLock";
 export type DesignAsset = { type: string; data: string };
 export type ConfigPair = { campaign: CampaignConfig; platform: PlatformConfig };
 export type Settings = { maxAge: number; maxAgeConfirmed: boolean; labelStock: LabelStockSetting };
@@ -56,6 +57,8 @@ export interface CampaignStore {
   saveCampaignConfig(c: CampaignConfig): Promise<void>;
   savePlatformConfig(p: PlatformConfig): Promise<void>;
   /** Organizer-uploaded campaign artwork (ornament, scene, logo, banner). Stored in drive_settings under design_<kind>. */
+  getLock(): Promise<LockRow | null>;
+  saveLock(row: LockRow): Promise<void>;
   designAsset(kind: string): Promise<DesignAsset | null>;
   saveDesignAsset(kind: string, asset: DesignAsset | null): Promise<void>;
   mineAction(a: { token: string; childId: string; action: "bought" | "release" }): Promise<boolean>;
@@ -65,10 +68,10 @@ const nowIso = () => new Date().toISOString();
 
 /* ------------------------------------------------------------------ memory */
 
-type MemState = { children: ChildRow[]; families: Map<string, FamilyRow & { phone_norm?: string | null; email_norm?: string | null }>; sponsors: Map<string, SponsorRow & { email_norm: string }>; sponsorContacts: Map<string, SponsorContact>; sponsorFlyers: Map<string, SponsorFlyer>; sponsorLogos: Map<string, SponsorLogo>; designs: Map<string, DesignAsset>; giftItems: GiftItem[]; donationOffers:DonationOffer[]; settings: Settings; config: ConfigPair; archive: ArchiveEntry[]; no: number; code: number };
+type MemState = { children: ChildRow[]; families: Map<string, FamilyRow & { phone_norm?: string | null; email_norm?: string | null }>; sponsors: Map<string, SponsorRow & { email_norm: string }>; sponsorContacts: Map<string, SponsorContact>; sponsorFlyers: Map<string, SponsorFlyer>; sponsorLogos: Map<string, SponsorLogo>; designs: Map<string, DesignAsset>; lock: LockRow | null; giftItems: GiftItem[]; donationOffers:DonationOffer[]; settings: Settings; config: ConfigPair; archive: ArchiveEntry[]; no: number; code: number };
 
 export function emptyState(): MemState {
-  return { children: [], families: new Map(), sponsors: new Map(), sponsorContacts: new Map(), sponsorFlyers: new Map(), sponsorLogos: new Map(), designs: new Map(), giftItems: [], donationOffers:[], settings: { maxAge: DEFAULT_MAX_AGE, maxAgeConfirmed: false, labelStock: null }, config: { campaign: resolveCampaign(null), platform: resolvePlatform(null) }, archive: [], no: 0, code: 0 };
+  return { children: [], families: new Map(), sponsors: new Map(), sponsorContacts: new Map(), sponsorFlyers: new Map(), sponsorLogos: new Map(), designs: new Map(), lock: null, giftItems: [], donationOffers:[], settings: { maxAge: DEFAULT_MAX_AGE, maxAgeConfirmed: false, labelStock: null }, config: { campaign: resolveCampaign(null), platform: resolvePlatform(null) }, archive: [], no: 0, code: 0 };
 }
 
 /** In-memory store. Mirrors the database rules (angel codes, published-needs-approved, atomic claim). */
@@ -149,6 +152,12 @@ export function createMemoryStore(state: MemState = emptyState(), newRecordId = 
     },
     async savePlatformConfig(p) {
       state.config.platform = clone(p);
+    },
+    async getLock() {
+      return clone(state.lock);
+    },
+    async saveLock(row) {
+      state.lock = clone(row);
     },
     async designAsset(kind) {
       return clone(state.designs.get(kind) ?? null);
@@ -329,6 +338,13 @@ export function createSupabaseStore(): CampaignStore {
     },
     async savePlatformConfig(p) {
       ok(await db().from("drive_settings").upsert({ key: SETTINGS_KEYS.platform, value: p, updated_at: nowIso() }));
+    },
+    async getLock() {
+      const row = ok(await db().from("drive_settings").select("value").eq("key", "settings_lock").maybeSingle()) as { value?: LockRow } | null;
+      return row?.value?.hash ? row.value : null;
+    },
+    async saveLock(row) {
+      ok(await db().from("drive_settings").upsert({ key: "settings_lock", value: row, updated_at: nowIso() }));
     },
     async designAsset(kind) {
       const row = ok(await db().from("drive_settings").select("value").eq("key", `design_${kind}`).maybeSingle()) as { value?: DesignAsset } | null;
