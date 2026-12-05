@@ -43,7 +43,7 @@ export default async function Mine({ params, searchParams }: { params: { token: 
       </div>
       {mine.length > 0 && (
         <section className="panel" aria-labelledby="gift-drop-off" style={{ marginBottom: 16 }}>
-          <h3 id="gift-drop-off">Gift Drop-Off</h3>
+          <h3 id="gift-drop-off">{DRIVE.returnMethod==="mail"?"Where to Send Gifts":"Gift Drop-Off"}</h3>
           <p style={{ whiteSpace: "pre-line" }}>{giftDropOff()}</p><p style={{marginTop:8}}>Giveaway: {DRIVE.giveawayLabel}. Return all gifts unwrapped, labelled with the angel code. Sponsoring means you’re providing this child’s Christmas, so please buy a minimum of 3–4 gifts (more is wonderful). If your plans change, <a href="mailto:paradigmgiftdrive@gmail.com">contact the organizer</a>.</p>
         </section>
       )}

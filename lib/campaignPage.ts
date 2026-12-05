@@ -6,7 +6,7 @@ import { z } from "zod";
  *
  *   {child} Angel · {child_lc} angel · {a_child} an Angel · {a_child_lc} an angel
  *   {due} Dec 10 · {due_long} December 10th · {event} Dec 12 · {event_long} December 12th
- *   {min} 3–4 · {dropoff} location + address · {hours} · {org} · {campaign} · {greeting}
+ *   {min} 3–4 · {dropoff} location + address · {hours} · {mailto} ship-to · {ship_by} · {org} · {campaign} · {greeting}
  */
 const t = (max: number) => z.string().trim().max(max);
 export const PageSchema = z.object({

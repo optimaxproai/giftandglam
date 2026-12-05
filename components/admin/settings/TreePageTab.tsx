@@ -23,7 +23,7 @@ const SECTIONS: [keyof PageShow, string, string][] = [
   ["share", "Share the joy", "The share card with the flyer."],
 ];
 
-const TOKENS = "{child} {child_lc} {a_child} {a_child_lc} {due} {due_long} {event} {event_long} {min} {dropoff} {hours} {org} {campaign} {greeting} {left} {total}";
+const TOKENS = "{child} {child_lc} {a_child} {a_child_lc} {due} {due_long} {event} {event_long} {min} {dropoff} {hours} {mailto} {ship_by} {org} {campaign} {greeting} {left} {total}";
 
 export default function TreePageTab({ c, update, setSponsors }: { c: CampaignConfig; update: (fn: (p: PageConfig) => PageConfig) => void; setSponsors: (v: boolean) => void }) {
   const p = c.page;

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CampaignConfigSchema, DEFAULT_CAMPAIGN, DEFAULT_PLATFORM, allowedChoices, dayLabel, paletteCss, resolveCampaign, resolvePlatform, violatesPlatform } from "./campaignConfig";
 import { applyCampaignToDrive, DRIVE, giftDropOff } from "./drive";
-import { goLiveChecks, nextYear } from "./campaignConfig";
+import { goLiveChecks, nextYear, readyToGoLive, returnReady } from "./campaignConfig";
 import { treeWording } from "./campaignView";
 
 describe("campaign settings", () => {
@@ -51,10 +51,26 @@ describe("campaign settings", () => {
     expect(n.dates.giftsDue).toBe("2027-12-10");
     expect(n.termsAcceptedAt).toBe("");
   });
-  it("go-live checks come from the data", () => {
-    const ok = goLiveChecks({ ...DEFAULT_CAMPAIGN, termsAcceptedAt: "now" }, DEFAULT_PLATFORM, { organizers: 2, approvedChildren: 3 });
-    expect(ok.every((c) => c.ok)).toBe(true);
+  it("go-live requires only the essentials", () => {
+    const ok = goLiveChecks({ ...DEFAULT_CAMPAIGN, termsAcceptedAt: "now" }, DEFAULT_PLATFORM, { organizers: 1, approvedChildren: 0 });
+    expect(readyToGoLive(ok)).toBe(true); // one organizer and no children yet must not block going live
+    expect(ok.filter((c) => !c.ok).every((c) => !c.required)).toBe(true);
     const bad = goLiveChecks(DEFAULT_CAMPAIGN, DEFAULT_PLATFORM, { organizers: 1, approvedChildren: 0 });
-    expect(bad.filter((c) => !c.ok).length).toBe(3);
+    expect(readyToGoLive(bad)).toBe(false);
+    expect(bad.filter((c) => c.required && !c.ok).map((c) => c.label)).toEqual(["Responsibility confirmed (privacy policy and terms)"]);
   });
+  it("needs drop-off hours, and a mail-in address only when mailing", () => {
+    const g = DEFAULT_CAMPAIGN.gifts;
+    expect(returnReady(g)).toBe(true);
+    expect(returnReady({ ...g, returnMethod: "dropoff", dropOffHours: "" })).toBe(false);
+    expect(returnReady({ ...g, returnMethod: "mail", dropOffHours: "" })).toBe(true); // hours are not needed when only mailing
+    expect(returnReady({ ...g, returnMethod: "mail", mailAddress: "" })).toBe(false);
+    expect(returnReady({ ...g, returnMethod: "mail", shipBy: "" })).toBe(false);
+    expect(returnReady({ ...g, returnMethod: "both", mailAddress: "" })).toBe(false);
+  });
+  it("an older saved campaign without the mail-in fields still loads, as before", () => {
+    const old = { ...DEFAULT_CAMPAIGN, gifts: { dropOffLocation: "Hall", dropOffAddress: "1 Main", dropOffHours: "9-5", dropOffInstructions: "", minGifts: "3" } };
+    expect(resolveCampaign(old).gifts.returnMethod).toBe("both");
+  });
+
 });

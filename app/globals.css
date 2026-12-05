@@ -602,3 +602,4 @@ button[data-motif="sun"] { border-radius: 0 !important; clip-path: polygon(50% 0
 .lock-inline input { width: 96px; min-width: 0; border: 0; border-bottom: 1px solid var(--line); background: transparent; border-radius: 0; padding: 3px 2px; font-size: .85rem; box-shadow: none; }
 .lock-inline input:focus { border-bottom-color: var(--pine); outline: 0; }
 .lock-err { position: absolute; right: 0; top: 100%; margin-top: 4px; font-size: .75rem; color: var(--cran); white-space: nowrap; }
+.req{font-weight:600;font-size:.72em;text-transform:uppercase;letter-spacing:.04em;color:var(--red,#a3262c);margin-left:6px}

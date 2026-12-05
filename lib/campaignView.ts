@@ -24,7 +24,7 @@ export function tokenVars(c: CampaignConfig): Record<string, string> {
     child: c.childWord, child_lc: c.childWord.toLowerCase(), a_child: `${article(c.childWord)} ${c.childWord}`, a_child_lc: `${article(c.childWord)} ${c.childWord.toLowerCase()}`,
     due: dayLabel(c.dates.giftsDue) ?? d.returnByLabel, due_long: dayLabel(c.dates.giftsDue, true) ?? d.returnByLong,
     event: dayLabel(c.dates.eventDay) ?? d.giveawayLabel, event_long: dayLabel(c.dates.eventDay, true) ?? d.giveawayLong,
-    min: c.gifts.minGifts, dropoff: d.dropOffInline, hours: d.dropOffHours, org: c.organization, campaign: c.name, greeting: c.greeting,
+    min: c.gifts.minGifts, dropoff: d.returnMethod === "mail" ? d.mailInline : d.dropOffInline, hours: d.returnMethod === "mail" ? "" : d.dropOffHours, mailto: d.mailInline, ship_by: d.shipByLabel, org: c.organization, campaign: c.name, greeting: c.greeting,
   };
 }
 

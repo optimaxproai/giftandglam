@@ -9,7 +9,7 @@ import DesignTab from "./settings/DesignTab";
 import AccountSection from "./AccountSection";
 import { applyPreset } from "@/lib/campaignPresets";
 import {
-  CAMPAIGN_TYPES, MOTIFS, PALETTES, TRADITIONS, allowedChoices, paletteFor, resolvePlatform,
+  CAMPAIGN_TYPES, MOTIFS, PALETTES, RESPONSIBILITY_TEXT, TRADITIONS, allowedChoices, paletteFor, resolvePlatform,
   type CampaignConfig, type GoLiveCheck, type MotifId, type PlatformConfig,
 } from "@/lib/campaignConfig";
 
@@ -61,7 +61,7 @@ export default function CampaignSettings({ initialCampaign, initialPlatform, ctx
       const res = await fetch("/api/admin/settings", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action }) });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) setMsg({ ok: false, text: body.error || "Couldn't do that." });
-      else { setMsg({ ok: true, text: action === "accept_terms" ? "Terms accepted." : "Saved. The settings now show next year's campaign." }); router.refresh(); if (action === "start_next_year") setTimeout(() => window.location.reload(), 600); }
+      else { setMsg({ ok: true, text: action === "accept_terms" ? "Thank you. Your confirmation is saved." : "Saved. The settings now show next year's campaign." }); router.refresh(); if (action === "start_next_year") setTimeout(() => window.location.reload(), 600); }
     } catch { setMsg({ ok: false, text: "Couldn't reach the server." }); } finally { setBusy(false); }
   }
   function setPlat(next: PlatformConfig) { setP(next); setDirty(true); setMsg(null); }
@@ -78,6 +78,14 @@ export default function CampaignSettings({ initialCampaign, initialPlatform, ctx
   }
 
   const pal = paletteFor(c.palette);
+  const responsibility = (
+    <section className="panel" aria-labelledby="resp-h">
+      <h3 id="resp-h">Your responsibility</h3>
+      {c.termsAcceptedAt
+        ? <p className="ok">Confirmed by {c.termsAcceptedBy} on {new Date(c.termsAcceptedAt).toLocaleDateString()}: {RESPONSIBILITY_TEXT}</p>
+        : <label className="ack" style={{ display: "flex", gap: 10, alignItems: "flex-start" }}><input type="checkbox" disabled={busy} onChange={(e) => { if (e.target.checked) act("accept_terms"); }} /><span>{RESPONSIBILITY_TEXT}<small className="muted" style={{ display: "block" }}>Required to go live. Your name and today's date are saved. <Link href="/privacy">Privacy Policy</Link> · <Link href="/terms">Terms of Use</Link></small></span></label>}
+    </section>
+  );
   const allTabs: [Tab, string][] = [["campaign", "Campaign & dates"], ["look", "Look & wording"], ["design", "Design & artwork"], ["treepage", "The Tree page"], ["intake", "Intake form"], ["gifts", "Gifts & drop-off"], ["sponsors", "Sponsors & messages"], ["safety", "Children & privacy"], ["team", "Team"], ["account", "Account & sign-in"], ["golive", "Go live"], ...(p ? [["platform", "Platform (OptiMaxProAI only)"] as [Tab, string]] : [])];
   const tabs = allTabs.filter(([id]) => unlocked || !isLockedTab(id));
 
@@ -184,13 +192,29 @@ export default function CampaignSettings({ initialCampaign, initialPlatform, ctx
         <section className="panel">
           <h3>Where gifts come back</h3>
           <p className="muted">Used on the home page, adoption emails, My Angels pages and the printed gift sheets.</p>
-          <div className="two aligned-fields">
-            <label className="field"><span className="lbl">Drop-off location</span><input value={c.gifts.dropOffLocation} maxLength={160} onChange={(e) => setGifts("dropOffLocation", e.target.value)} /></label>
-            <label className="field"><span className="lbl">Address</span><input value={c.gifts.dropOffAddress} maxLength={240} onChange={(e) => setGifts("dropOffAddress", e.target.value)} /></label>
-            <label className="field"><span className="lbl">Hours</span><input value={c.gifts.dropOffHours} maxLength={160} onChange={(e) => setGifts("dropOffHours", e.target.value)} /></label>
-            <label className="field"><span className="lbl">Gifts per child (minimum)</span><input value={c.gifts.minGifts} maxLength={12} onChange={(e) => setGifts("minGifts", e.target.value)} /><small>Shown as "a minimum of 3–4 gifts".</small></label>
-          </div>
-          <label className="field"><span className="lbl">Extra instructions (optional)</span><textarea value={c.gifts.dropOffInstructions} maxLength={300} onChange={(e) => setGifts("dropOffInstructions", e.target.value)} placeholder="For example: unwrapped, with the label attached to the bag" /></label>
+          <div className="field"><span className="lbl">How do sponsors get gifts to you?</span>
+            <div className="chips" role="group" aria-label="How gifts come back">{([["dropoff", "Drop off in person"], ["mail", "Mail or ship to us"], ["both", "Both"]] as const).map(([k, l]) => <button key={k} type="button" className="chip" aria-pressed={c.gifts.returnMethod === k} onClick={() => setGifts("returnMethod", k)}>{l}</button>)}</div>
+            <small>Choose "Mail or ship" so sponsors can order online (Amazon, Target, Walmart) and send gifts straight to you.</small></div>
+          {c.gifts.returnMethod !== "mail" && <div className="panel" style={{ background: "var(--bg, #f7f7f2)", marginBottom: 12 }}>
+            <h4>Drop-off</h4>
+            <div className="two aligned-fields">
+              <label className="field"><span className="lbl">Drop-off location <b className="req">required</b></span><input value={c.gifts.dropOffLocation} maxLength={160} onChange={(e) => setGifts("dropOffLocation", e.target.value)} /></label>
+              <label className="field"><span className="lbl">Address <b className="req">required</b></span><input value={c.gifts.dropOffAddress} maxLength={240} onChange={(e) => setGifts("dropOffAddress", e.target.value)} /></label>
+              <label className="field"><span className="lbl">Drop-off hours <b className="req">required</b></span><input value={c.gifts.dropOffHours} maxLength={160} onChange={(e) => setGifts("dropOffHours", e.target.value)} placeholder="Mon–Fri 9 AM – 5 PM, Sat 10 AM – 2 PM" /><small>Shown on the home page, in the sponsor's confirmation email and on every list.</small></label>
+            </div>
+            <label className="field"><span className="lbl">Extra instructions (optional)</span><textarea value={c.gifts.dropOffInstructions} maxLength={300} onChange={(e) => setGifts("dropOffInstructions", e.target.value)} placeholder="For example: unwrapped, with the label attached to the bag" /></label>
+          </div>}
+          {c.gifts.returnMethod !== "dropoff" && <div className="panel" style={{ background: "var(--bg, #f7f7f2)", marginBottom: 12 }}>
+            <h4>Mail-in address</h4>
+            <p className="muted">Use a staffed address, not a home. Sponsors are told to write the angel code on the package or in the gift note, and never to use a child's name.</p>
+            <div className="two aligned-fields">
+              <label className="field"><span className="lbl">Ship to (name on the package) <b className="req">required</b></span><input value={c.gifts.mailTo} maxLength={160} onChange={(e) => setGifts("mailTo", e.target.value)} /></label>
+              <label className="field"><span className="lbl">Mailing address <b className="req">required</b></span><input value={c.gifts.mailAddress} maxLength={240} onChange={(e) => setGifts("mailAddress", e.target.value)} placeholder="Street, city, state ZIP" /></label>
+              <label className="field"><span className="lbl">Packages must arrive by <b className="req">required</b></span><input type="date" value={c.gifts.shipBy} onChange={(e) => setGifts("shipBy", e.target.value)} /><small>Set this a few days before the gifts-due date so late packages never miss it.</small></label>
+            </div>
+            <label className="field"><span className="lbl">Extra mail-in instructions (optional)</span><textarea value={c.gifts.mailInstructions} maxLength={300} onChange={(e) => setGifts("mailInstructions", e.target.value)} placeholder="For example: ask the carrier for a signature-free delivery" /></label>
+          </div>}
+          <label className="field"><span className="lbl">Gifts per child (minimum)</span><input value={c.gifts.minGifts} maxLength={12} onChange={(e) => setGifts("minGifts", e.target.value)} /><small>Shown as "a minimum of 3–4 gifts".</small></label>
         </section>
         <section className="panel"><h3>Labels &amp; printing</h3><p className="muted">Label paper, design and what prints on each label.</p><Link className="btn ghost sm" href="/admin/print">Open Print Gift Labels</Link></section>
       </>}
@@ -218,6 +242,7 @@ export default function CampaignSettings({ initialCampaign, initialPlatform, ctx
           </ul>
           <p className="muted">These protections are built in and cannot be turned off.</p>
         </section>
+        {responsibility}
         <section className="panel">
           <h3>Who can be on the tree</h3>
           <p className="muted">The season age limit and approvals are managed on the Families page.</p>
@@ -239,11 +264,13 @@ export default function CampaignSettings({ initialCampaign, initialPlatform, ctx
       {tab === "golive" && <>
         <section className="panel">
           <h3>Ready to go live?</h3>
-          <div style={{ display: "grid", gap: 8, margin: "10px 0" }}>{checks.map((k) => <div key={k.label} style={{ display: "flex", gap: 10, alignItems: "flex-start" }}><span aria-hidden="true" style={{ flex: "none", width: 18, height: 18, borderRadius: "50%", marginTop: 2, border: "2px solid " + (k.ok ? "var(--pine)" : "var(--line)"), background: k.ok ? "var(--pine)" : "transparent" }} /><span><b>{k.ok ? "Done" : "To do"}:</b> {k.label}{!k.ok && k.hint && <small className="muted"> · {k.hint}</small>}</span></div>)}</div>
+          <p className="muted">Only the essentials are required. Everything else is a recommendation, so you can go live now and finish the rest later.</p>
+          {([[true, "Required to go live"], [false, "Recommended"]] as const).map(([req, title]) => <div key={title} style={{ margin: "10px 0" }}><h4>{title}</h4><div style={{ display: "grid", gap: 8, marginTop: 6 }}>{checks.filter((k) => k.required === req).map((k) => <div key={k.label} style={{ display: "flex", gap: 10, alignItems: "flex-start" }}><span aria-hidden="true" style={{ flex: "none", width: 18, height: 18, borderRadius: "50%", marginTop: 2, border: "2px solid " + (k.ok ? "var(--pine)" : "var(--line)"), background: k.ok ? "var(--pine)" : "transparent" }} /><span><b>{k.ok ? "Done" : req ? "Needed" : "To do"}:</b> {k.label}{!k.ok && k.hint && <small className="muted"> · {k.hint}</small>}</span></div>)}</div></div>)}
+          <p className={checks.filter((k) => k.required).every((k) => k.ok) ? "ok" : "muted"}>{checks.filter((k) => k.required).every((k) => k.ok) ? "Your essentials are done. You are ready to go live." : `${checks.filter((k) => k.required && !k.ok).length} required item${checks.filter((k) => k.required && !k.ok).length > 1 ? "s" : ""} left.`}</p>
           <div className="acts">
             {draft ? <Link className="btn sm" href="/admin/preview">Preview your draft &amp; make it live</Link> : <a className="btn ghost sm" href="/" target="_blank" rel="noopener noreferrer">View the live page</a>}
-            {!c.termsAcceptedAt ? <button type="button" className="btn sm" disabled={busy} onClick={() => act("accept_terms")}>I accept the terms of use</button> : <span className="ok">Terms accepted by {c.termsAcceptedBy}</span>}
           </div>
+          {responsibility}
         </section>
         <section className="panel">
           <h3>Past campaigns</h3>
