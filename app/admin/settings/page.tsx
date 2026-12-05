@@ -4,6 +4,7 @@ import { SettingsLockInline, SettingsUnlockedInline } from "@/components/admin/S
 import { adminEmails, platformUser, requireAdmin } from "@/lib/auth";
 import { getCampaign } from "@/lib/campaign";
 import { goLiveChecks } from "@/lib/campaignConfig";
+import { hasChanges, workingCopy } from "@/lib/campaignDraft";
 import { settingsUnlocked } from "@/lib/settingsAccess";
 import { isLockedTab, isTab } from "@/lib/settingsTabs";
 
@@ -15,6 +16,7 @@ export default async function SettingsPage({ searchParams }: { searchParams?: { 
   const { store } = await getCampaign();
   const [season, unlocked, lock] = await Promise.all([store.getSettings(), settingsUnlocked(), store.getLock()]);
   const cfg = await store.getConfig();
+  const work = await workingCopy(store);
   const isPlatform = unlocked && !!(await platformUser());
   const [rows, archive] = await Promise.all([store.list(), store.listArchive()]);
   const ctx = { email: user.email, maxAge: season.maxAge, maxAgeConfirmed: season.maxAgeConfirmed, organizers: adminEmails(), approvedChildren: rows.filter((r) => r.approved).length, archive };
@@ -25,7 +27,7 @@ export default async function SettingsPage({ searchParams }: { searchParams?: { 
         <div><h2>Settings</h2><p className="muted">Signed in as {user.email}.</p></div>
         {unlocked ? <SettingsUnlockedInline /> : <SettingsLockInline hasCode={!!lock} />}
       </div>
-      <CampaignSettings unlocked={unlocked} initialTab={!unlocked && isLockedTab(wanted) ? "gifts" : wanted} initialCampaign={cfg.campaign} initialPlatform={isPlatform ? cfg.platform : null} ctx={ctx} checks={goLiveChecks(cfg.campaign, cfg.platform, { organizers: ctx.organizers.length, approvedChildren: ctx.approvedChildren })} />
+      <CampaignSettings unlocked={unlocked} initialTab={!unlocked && isLockedTab(wanted) ? "gifts" : wanted} hasDraft={!!work.draft && hasChanges(work.live, work.campaign)} initialCampaign={work.campaign} initialPlatform={isPlatform ? cfg.platform : null} ctx={ctx} checks={goLiveChecks(work.campaign, cfg.platform, { organizers: ctx.organizers.length, approvedChildren: ctx.approvedChildren })} />
     </SiteShell>
   );
 }

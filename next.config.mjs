@@ -17,6 +17,8 @@ const nextConfig = {
       // Organizer pages and every API response: never cached, never indexed.
       { source: "/admin/:path*", headers: [{ key: "Cache-Control", value: "private, no-store" }, { key: "X-Robots-Tag", value: "noindex, nofollow" }] },
       { source: "/api/:path*", headers: [{ key: "Cache-Control", value: "private, no-store" }, { key: "X-Robots-Tag", value: "noindex" }] },
+      // The organizer's draft preview is shown in a window on the organizer's own Preview page, so this one path may be framed by this site only.
+      { source: "/admin/preview/frame", headers: [{ key: "X-Frame-Options", value: "SAMEORIGIN" }, { key: "Content-Security-Policy", value: "frame-ancestors 'self'" }] },
       // A sponsor's private link and gift list stay out of search results and caches.
       { source: "/mine/:path*", headers: [{ key: "Cache-Control", value: "private, no-store" }, { key: "X-Robots-Tag", value: "noindex, nofollow" }] },
     ];

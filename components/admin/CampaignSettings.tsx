@@ -30,7 +30,7 @@ export function MotifIcon({ id, size = 28 }: { id: MotifId; size?: number }) {
   }
 }
 
-export default function CampaignSettings({ initialCampaign, initialPlatform, ctx, checks, initialTab = "campaign", unlocked = true }: { initialCampaign: CampaignConfig; initialPlatform: PlatformConfig | null; ctx: SettingsContext; checks: GoLiveCheck[]; initialTab?: Tab; unlocked?: boolean }) {
+export default function CampaignSettings({ initialCampaign, initialPlatform, ctx, checks, initialTab = "campaign", unlocked = true, hasDraft = false }: { hasDraft?: boolean; initialCampaign: CampaignConfig; initialPlatform: PlatformConfig | null; ctx: SettingsContext; checks: GoLiveCheck[]; initialTab?: Tab; unlocked?: boolean }) {
   const router = useRouter();
   const [tab, setTab] = useState<Tab>(initialTab === "platform" && !initialPlatform ? "campaign" : initialTab);
   const [c, setC] = useState(initialCampaign);
@@ -39,6 +39,7 @@ export default function CampaignSettings({ initialCampaign, initialPlatform, ctx
   if (!unlocked && isLockedTab(tab)) setTab("gifts");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [dirty, setDirty] = useState(false);
+  const [draft, setDraft] = useState(hasDraft);
   const allowed = allowedChoices(p ?? resolvePlatform(null));
   // Organizers cannot see the platform flags, so their allowed list comes from what is saved server-side; the server enforces it either way.
   const motifsAllowed = (id: string) => (p ? allowed.motifs.includes(id) : MOTIFS.find((m) => m.id === id)?.ready || id === c.motif);
@@ -65,13 +66,13 @@ export default function CampaignSettings({ initialCampaign, initialPlatform, ctx
   }
   function setPlat(next: PlatformConfig) { setP(next); setDirty(true); setMsg(null); }
 
-  async function save() {
+  async function save(thenPreview = false) {
     setBusy(true); setMsg(null);
     try {
-      const res = await fetch("/api/admin/settings", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ campaign: c, ...(p ? { platform: p } : {}) }) });
+      const res = await fetch("/api/admin/settings", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(tab === "platform" && p ? { platform: p } : { campaign: c }) });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) setMsg({ ok: false, text: body.error || "Couldn't save. Please try again." });
-      else { setMsg({ ok: true, text: "Saved. The public pages now use these settings." }); setDirty(false); router.refresh(); }
+      else { setMsg({ ok: true, text: tab === "platform" ? "Saved. Platform controls apply to the live site right away." : "Saved as a draft. The live page has not changed." }); setDirty(false); if (tab !== "platform") setDraft(true); if (thenPreview) router.push("/admin/preview"); else router.refresh(); }
     } catch { setMsg({ ok: false, text: "Couldn't reach the server. Try again." }); }
     finally { setBusy(false); }
   }
@@ -171,7 +172,7 @@ export default function CampaignSettings({ initialCampaign, initialPlatform, ctx
       </div>}
 
 
-      {tab === "design" && <DesignTab c={c} onChange={(design) => setC((x) => ({ ...x, design }))} />}
+      {tab === "design" && <DesignTab c={c} onChange={(design) => { setC((x) => ({ ...x, design })); setDraft(true); }} />}
 
       {tab === "treepage" && <TreePageTab c={c} update={(fn) => { setC((x) => ({ ...x, page: fn(x.page) })); setDirty(true); setMsg(null); }} setSponsors={(v) => { setC((x) => ({ ...x, sponsors: { ...x.sponsors, showOnTree: v } })); setDirty(true); setMsg(null); }} />}
 
@@ -240,7 +241,7 @@ export default function CampaignSettings({ initialCampaign, initialPlatform, ctx
           <h3>Ready to go live?</h3>
           <div style={{ display: "grid", gap: 8, margin: "10px 0" }}>{checks.map((k) => <div key={k.label} style={{ display: "flex", gap: 10, alignItems: "flex-start" }}><span aria-hidden="true" style={{ flex: "none", width: 18, height: 18, borderRadius: "50%", marginTop: 2, border: "2px solid " + (k.ok ? "var(--pine)" : "var(--line)"), background: k.ok ? "var(--pine)" : "transparent" }} /><span><b>{k.ok ? "Done" : "To do"}:</b> {k.label}{!k.ok && k.hint && <small className="muted"> · {k.hint}</small>}</span></div>)}</div>
           <div className="acts">
-            <a className="btn ghost sm" href="/" target="_blank" rel="noopener noreferrer">Preview the public page</a>
+            {draft ? <Link className="btn sm" href="/admin/preview">Preview your draft &amp; make it live</Link> : <a className="btn ghost sm" href="/" target="_blank" rel="noopener noreferrer">View the live page</a>}
             {!c.termsAcceptedAt ? <button type="button" className="btn sm" disabled={busy} onClick={() => act("accept_terms")}>I accept the terms of use</button> : <span className="ok">Terms accepted by {c.termsAcceptedBy}</span>}
           </div>
         </section>
@@ -255,6 +256,7 @@ export default function CampaignSettings({ initialCampaign, initialPlatform, ctx
       {tab === "platform" && p && <section className="panel" style={{ background: "#1b1630", color: "#e9e4f7", borderColor: "#3a3260" }}>
         <p style={{ margin: 0 }}><span style={{ background: "#a98bff", color: "#1b1630", borderRadius: 99, padding: "2px 10px", fontSize: 11, fontWeight: 700, letterSpacing: ".08em", textTransform: "uppercase" }}>OptiMaxProAI only</span></p>
         <h3 style={{ color: "#fff", marginTop: 8 }}>Platform controls</h3>
+        <p style={{ color: "#b3abd1", margin: "0 0 8px" }}>Unlike the other tabs, these apply to the live site as soon as you save. They are not part of the draft.</p>
         <p style={{ color: "#b3abd1", margin: "0 0 12px" }}>Organizers never see this tab, and the server refuses any change from an organizer account.</p>
         <div className="two aligned-fields" style={{ color: "#fff" }}>
           <label className="field"><span className="lbl">Plan</span><select value={p.plan} onChange={(e) => setPlat({ ...p, plan: e.target.value as PlatformConfig["plan"] })}><option value="community">Community (free pilot)</option><option value="standard">Standard</option><option value="pro">Pro</option></select></label>
@@ -275,8 +277,11 @@ export default function CampaignSettings({ initialCampaign, initialPlatform, ctx
       </section>}
 
       {tab !== "account" && tab !== "design" && <div className="panel" style={{ position: "sticky", bottom: 8, display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center", justifyContent: "space-between" }}>
-        <span role="status" className={msg ? (msg.ok ? "ok" : "err") : "muted"}>{msg ? msg.text : dirty ? "Unsaved changes" : "All changes saved"}</span>
-        <button type="button" className="btn" disabled={busy || !dirty} onClick={save}>{busy ? "Saving…" : "Save changes"}</button>
+        <span role="status" className={msg ? (msg.ok ? "ok" : "err") : "muted"}>{msg ? msg.text : dirty ? "Unsaved changes" : draft ? "Draft saved · not live yet" : "Nothing changed · matches the live page"}</span>
+        <span className="acts">
+          {(draft || dirty) && <button type="button" className="btn ghost sm" disabled={busy} onClick={() => (dirty ? save(true) : router.push("/admin/preview"))}>{dirty ? "Save draft & preview" : "Preview & make live"}</button>}
+          <button type="button" className="btn" disabled={busy || !dirty} onClick={() => save()}>{busy ? "Saving…" : "Save draft"}</button>
+        </span>
       </div>}
     </>
   );

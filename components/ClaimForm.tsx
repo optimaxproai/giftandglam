@@ -5,7 +5,7 @@ import {useState} from "react";
 import {DRIVE} from "@/lib/drive";
 import type {PublicChild} from "@/lib/types";
 
-export default function ClaimForm({child,hasSponsorSession=false,onUnavailable,dueLabel}:{dueLabel?:string;child:PublicChild;hasSponsorSession?:boolean;onUnavailable?:()=>void}){
+export default function ClaimForm({child,hasSponsorSession=false,onUnavailable,dueLabel,suggestion}:{dueLabel?:string;suggestion?:string;child:PublicChild;hasSponsorSession?:boolean;onUnavailable?:()=>void}){
   const router=useRouter();const [busy,setBusy]=useState(false),[err,setErr]=useState(""),[helpRecover,setHelpRecover]=useState(false),[reuse,setReuse]=useState(hasSponsorSession);
   async function submit(e:React.FormEvent<HTMLFormElement>){
     e.preventDefault();if(busy)return;const f=new FormData(e.currentTarget);setErr("");setHelpRecover(false);setBusy(true);
@@ -23,7 +23,7 @@ export default function ClaimForm({child,hasSponsorSession=false,onUnavailable,d
       router.replace(`/mine/${j.token}/thank-you?angel=${encodeURIComponent(child.code)}&mail=${encodeURIComponent(j.emailStatus||"unavailable")}`);
     }catch{setErr("We couldn't reach the tree. Check your connection and try again.");setBusy(false)}
   }
-  return <form onSubmit={submit}><p className="muted" style={{marginBottom:12}}>{DRIVE.giftSuggestion}</p>
+  return <form onSubmit={submit}><p className="muted" style={{marginBottom:12}}>{suggestion??DRIVE.giftSuggestion}</p>
     {hasSponsorSession&&<label className="check"><input type="checkbox" checked={reuse} disabled={busy} onChange={e=>setReuse(e.target.checked)}/><span>Use my existing sponsor contact information</span></label>}
     {!reuse && <>
       <div className="field">
