@@ -19,6 +19,17 @@ describe("interactive angel tree", () => {
       expect(layoutAngelTree(count)).toEqual(a);
     }
   });
+  it("scatters ornaments so none overlap, in a repeatable way", () => {
+    for (const count of [3, 6, 7, 28, 60, 129]) {
+      const a = layoutAngelTree(count);
+      const px = a.points.map(({ x, y }) => ({ x: x / 100 * a.minWidth, y: y / 100 * a.minHeight }));
+      let min = Infinity;
+      for (let i = 0; i < px.length; i++) for (let j = i + 1; j < px.length; j++) min = Math.min(min, Math.hypot(px[i].x - px[j].x, px[i].y - px[j].y));
+      expect(min).toBeGreaterThanOrEqual(46);
+    }
+    const flat = layoutAngelTree(28).points;
+    expect(new Set(flat.map((p) => p.x)).size).toBeGreaterThan(20); // not lined up in columns
+  });
   it("combines age, gender and case-insensitive wish/code search without excluding sponsored angels by default", () => {
     expect(treeMatches(child, { ...all, query: "ART KIT", age: "13-", gender: "girl" })).toBe(true);
     expect(treeMatches(child, { ...all, query: "g26-001" })).toBe(true);
