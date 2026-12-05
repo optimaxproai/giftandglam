@@ -1,12 +1,12 @@
 import { SiteShell } from "@/components/Festive";
 import ImportClient from "@/components/admin/ImportClient";
-import { requireAdmin } from "@/lib/auth";
+import { requireStaff } from "@/lib/auth";
 import {demoMode} from "@/lib/demo";
 
 export const dynamic = "force-dynamic";
 
 export default async function ImportPage() {
-  await requireAdmin();
+  await requireStaff("families");
   return (
     <SiteShell admin>
       <div className="page-h">

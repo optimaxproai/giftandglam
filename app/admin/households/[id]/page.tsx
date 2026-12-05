@@ -2,14 +2,14 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SiteShell } from "@/components/Festive";
 import HouseholdPanel, { type PChild } from "@/components/admin/HouseholdPanel";
-import { requireAdmin } from "@/lib/auth";
+import { requireStaff } from "@/lib/auth";
 import { getCampaign } from "@/lib/campaign";
 import { ageFlag, DECISION_LABEL, DECISION_PILL } from "@/lib/campaign/rules";
 
 export const dynamic = "force-dynamic";
 
 export default async function HouseholdPage({ params }: { params: { id: string } }) {
-  await requireAdmin();
+  await requireStaff("families");
   const c = await getCampaign();
   const h = (await c.households()).find((x) => x.family.id === params.id);
   if (!h) notFound();

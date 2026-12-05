@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { adminUser } from "@/lib/auth";
+import { staffUser } from "@/lib/auth";
 import { getCampaign } from "@/lib/campaign";
 import { CampaignError } from "@/lib/campaign/store";
 import { demoMode } from "@/lib/demo";
@@ -37,7 +37,7 @@ const Body = z.object({
  * is applied on the way in, and approving and publishing happen afterwards in Households.
  */
 export async function POST(req: Request) {
-  const admin = await adminUser();
+  const admin = await staffUser("families");
   if (!admin) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
   const parsed = Body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message || "Please check the fields." }, { status: 400 });

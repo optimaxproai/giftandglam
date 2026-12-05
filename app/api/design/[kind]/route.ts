@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getCampaign } from "@/lib/campaign";
 import { DESIGN_KINDS, type DesignKind } from "@/lib/designAssets";
-import { adminUser } from "@/lib/auth";
+import { staffUser } from "@/lib/auth";
 import { workingCopy } from "@/lib/campaignDraft";
 
 export const dynamic = "force-dynamic";
@@ -13,7 +13,7 @@ export async function GET(req: Request, { params }: { params: { kind: string } }
   const { store } = await getCampaign();
   // ?draft=1 is the organizer's preview of unpublished artwork. Never served to anyone who is not a signed-in organizer, never cached.
   const wantDraft = new URL(req.url).searchParams.get("draft") === "1";
-  if (wantDraft && !(await adminUser())) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  if (wantDraft && !(await staffUser("config"))) return NextResponse.json({ error: "Not found" }, { status: 404 });
   const campaign = wantDraft ? (await workingCopy(store)).campaign : (await store.getConfig()).campaign;
   if (!campaign.design[kind]) return NextResponse.json({ error: "Not found" }, { status: 404 });
   const asset = (wantDraft && (await store.draftDesignAsset(kind))) || (await store.designAsset(kind));

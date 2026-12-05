@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { adminUser } from "@/lib/auth";
+import { staffUser } from "@/lib/auth";
 import { getCampaign, resetCampaignReview } from "@/lib/campaign";
 import { CampaignError } from "@/lib/campaign/store";
 import { reviewMode } from "@/lib/mode";
@@ -50,7 +50,7 @@ const Body = z.discriminatedUnion("action", [
 
 /** Organizer-only: household entry, decisions, publishing and season settings for the 2026 campaign. */
 export async function POST(req: Request) {
-  const admin = await adminUser();
+  const admin = await staffUser("families");
   if (!admin) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
   const parsed = Body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message || "Please check the form." }, { status: 400 });

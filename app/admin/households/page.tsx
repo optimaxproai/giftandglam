@@ -3,7 +3,7 @@ import Link from "next/link";
 import { SiteShell } from "@/components/Festive";
 import ResetCampaign from "@/components/admin/ResetCampaign";
 import TreeToggle from "@/components/admin/TreeToggle";
-import { requireAdmin } from "@/lib/auth";
+import { requireStaff } from "@/lib/auth";
 import { getCampaign } from "@/lib/campaign";
 import { ageFlag, DECISION_LABEL, DECISION_PILL, type HouseholdState } from "@/lib/campaign/rules";
 import { reviewMode } from "@/lib/mode";
@@ -17,7 +17,7 @@ const TABS: [string, string][] = [["review", "Needs review"], ["waiting", "Waiti
 const FLAG: Record<string, string> = { missing: "age missing", uncertain: "age unclear", over_age: "over age" };
 
 export default async function Households({ searchParams }: { searchParams: { state?: string; q?: string; sort?: string; dir?: string } }) {
-  await requireAdmin();
+  await requireStaff("families");
   const c = await getCampaign();
   const [all, s] = await Promise.all([c.households(), c.summary()]);
   const state = (["review", "waiting", "decided", "set_aside"].includes(searchParams.state || "") ? searchParams.state : "") as HouseholdState | "";

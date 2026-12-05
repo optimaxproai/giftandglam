@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { adminUser } from "@/lib/auth";
+import { staffUser } from "@/lib/auth";
 import { demoMode } from "@/lib/demo";
 import { parseRequests } from "@/lib/parseEmail";
 import type { DraftFamily } from "@/lib/parseSchema";
@@ -72,7 +72,7 @@ const DEMO: DraftFamily[] = [
 ];
 
 export async function POST(req: Request) {
-  if (!(await adminUser())) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
+  if (!(await staffUser("families"))) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
   const parsed = Body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "That file is too large or unreadable. Try fewer pages." }, { status: 400 });
   if (demoMode()) return NextResponse.json({ families: DEMO, demo: true });

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { db } from "@/lib/supabase/admin";
-import { adminUser } from "@/lib/auth";
+import { staffUser } from "@/lib/auth";
 import { demoChildren, demoMode } from "@/lib/demo";
 
 export const dynamic = "force-dynamic";
@@ -12,7 +12,7 @@ const UUID = /^[0-9a-f-]{36}$/i;
  * organizers always see them; everyone else only when an organizer turned "Show photo to sponsors" on.
  */
 export async function GET(_req: Request, { params }: { params: { id: string } }) {
-  const admin = await adminUser();
+  const admin = await staffUser("families");
   if (!admin) return new NextResponse("Not found", { status: 404 }); // photos never leave the organizer area
 
   if (demoMode()) {
