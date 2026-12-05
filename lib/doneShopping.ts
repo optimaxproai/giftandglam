@@ -43,7 +43,7 @@ export function thankYouMail(opts: { sponsorName: string; row: ChildRow; items: 
 
   const intro = `You’re done shopping, and a child in our community is going to ${b.christmas ? "wake up on Christmas morning to" : "receive"} gifts picked out just for them. We can’t thank you enough. 🎁`;
   const why = [
-    `Behind every ${w.childLc} here is a family doing their very best. For many, the extras that make ${b.christmas ? "Christmas feel like Christmas" : "a hard season feel lighter"} are the first thing to go when money is tight.`,
+    `Behind every ${w.childLc} ${w.original ? "on our tree" : "here"} is a family doing their very best. For many, the extras that make ${b.christmas ? "Christmas feel like Christmas" : "a hard season feel lighter"} are the first thing to go when money is tight.`,
     "Your gifts say something no wrapped box can say on its own: you are seen, you are thought of, and you matter. A child gets to unwrap something special, and a parent gets to watch it happen.",
     "That’s the gift behind the gift, and you gave it.",
   ];
@@ -80,7 +80,7 @@ ${leftNote ? `<tr><td style="padding:0 28px 14px;font:15px/1.55 ${SANS};color:#4
 ${card("What happens next", mailOnly ? `Ship your gifts to arrive by <b>${esc(DRIVE.shipByLong || DRIVE.returnByLong)}</b>, with <b>${esc(code)}</b> on the package or in the gift note (never the child’s name):<br><b>${esc(DRIVE.mailTo)}</b> · ${esc(DRIVE.mailAddress)}<br><br>The gift giveaway is <b>${esc(DRIVE.giveawayLong)}</b>. If anything changes, just reply to this email or write <a href="mailto:${organizerEmail}" style="color:${GREEN}">${organizerEmail}</a>.` : `Bring your gifts, <b>unwrapped</b>, by <b>${esc(DRIVE.returnByLong)}</b> with <b>${esc(code)}</b> on every bag:<br><b>${esc(DRIVE.dropOffName)}</b> · ${esc(DRIVE.dropOffAddress)}${DRIVE.dropOffPhone ? ` · ${esc(DRIVE.dropOffPhone)}` : ""}<br>Hours: ${esc(DRIVE.dropOffHours)}${ship ? `<br><br>${esc(ship)}` : ""}<br><br>The gift giveaway is <b>${esc(DRIVE.giveawayLong)}</b>. If anything changes, just reply to this email or write <a href="mailto:${organizerEmail}" style="color:${GREEN}">${organizerEmail}</a>.`)}
 ${opts.link ? `<tr><td align="center" style="padding:2px 28px 16px"><a href="${esc(opts.link)}" style="display:inline-block;background:${GOLD};color:#2d2200;font:800 15px ${SANS};text-decoration:none;padding:12px 24px;border-radius:99px">Open My ${esc(w.children)}</a></td></tr>` : ""}
 <tr><td style="padding:2px 28px 22px;font:16px/1.6 ${SANS};color:#1d2623">With a full heart,<br><b style="font-family:${SERIF};color:${GREEN};font-size:18px">${esc(b.org)}</b><br><span style="color:#5b6762;font-size:14px">${esc(b.tagline)}</span></td></tr>
-<tr><td style="background:${GREEN};padding:16px 28px;text-align:center;font:13px/1.5 ${SANS};color:#d8efe2">Know someone who’d love to help? <a href="${campaignUrl()}" style="color:${GOLD};font-weight:700">Share the ${esc(w.program.toLowerCase())}</a><div style="color:${GOLD};margin-top:6px;letter-spacing:.3em">${snow}</div></td></tr>
+<tr><td style="background:${GREEN};padding:16px 28px;text-align:center;font:13px/1.5 ${SANS};color:#d8efe2">Know someone who’d love to help? <a href="${campaignUrl()}" style="color:${GOLD};font-weight:700">Share the ${w.original ? "angel tree" : esc(w.program.toLowerCase())}</a><div style="color:${GOLD};margin-top:6px;letter-spacing:.3em">${snow}</div></td></tr>
 </table></td></tr></table></body></html>`;
   return { subject, text, html };
 }

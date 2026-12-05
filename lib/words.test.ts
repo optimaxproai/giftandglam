@@ -58,3 +58,18 @@ describe("giver and campaign words", () => {
     expect(a.text).not.toMatch(/Christmas|Paradigm &/);
   });
 });
+
+describe("Gift & Glam keeps its exact original wording", () => {
+  it("the original drive is recognized and its email brand is the legacy one", () => {
+    const w = wordsFor(DEFAULT_CAMPAIGN);
+    expect(w.original).toBe(true);
+    const b = mailBrand(DEFAULT_CAMPAIGN);
+    expect(b.org).toBe("Paradigm & Oh MyMy’s Gift & Glam");
+    expect(b.tagline).toBe("10th Annual Holiday Giving Celebration");
+    expect(b.brandLabel).toBe("Gift & Glam");
+    expect(b.verb).toBe("adopted");
+  });
+  it("any other organization gets the generic wording", () => {
+    expect(wordsFor({ ...DEFAULT_CAMPAIGN, organization: "Hope House" }).original).toBe(false);
+  });
+});

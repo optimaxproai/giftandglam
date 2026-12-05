@@ -17,7 +17,7 @@ import { giftCounts } from "@/lib/giftItems";
 import { STATUS_LABEL, STATUS_ORDER } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
-export async function generateMetadata() { const { campaign } = await loadConfig(); return { title: `My ${wordsFor(campaign).children} | ${campaign.organization || campaign.programWord}`, referrer: "no-referrer" as const }; }
+export async function generateMetadata() { const { campaign } = await loadConfig(); return { title: wordsFor(campaign).original ? "My Angels | Gift & Glam" : `My ${wordsFor(campaign).children} | ${campaign.organization || campaign.programWord}`, referrer: "no-referrer" as const }; }
 
 export default async function Mine({ params, searchParams }: { params: { token: string }; searchParams?: { already?: string } }) {
   const { campaign: cfg } = await loadConfig();
@@ -35,11 +35,11 @@ export default async function Mine({ params, searchParams }: { params: { token: 
 
   return (
     <SiteShell>
-      {searchParams?.already === "1" && <p className="ok" role="status" style={{ marginBottom: 14 }}>You already chose this {w.childLc}. Your checklist is below.</p>}
+      {searchParams?.already === "1" && <p className="ok" role="status" style={{ marginBottom: 14 }}>You already {w.original?"adopted":"chose"} this {w.childLc}. Your checklist is below.</p>}
       <div className="page-h">
         <div>
           <h2>My {w.children}</h2>
-          <p className="muted">{sponsor.name === "Anonymous sponsor" ? "Thank you for giving." : `Hello ${sponsor.name.split(" ")[0]}.`} Return gifts unwrapped by <b>{DRIVE.returnByLabel}</b>{dl >= 0 ? ` (${dl} days left)` : ""}.</p>
+          <p className="muted">{sponsor.name === "Anonymous sponsor" ? (w.original ? "Thank you for sponsoring." : "Thank you for giving.") : `Hello ${sponsor.name.split(" ")[0]}.`} Return gifts unwrapped by <b>{DRIVE.returnByLabel}</b>{dl >= 0 ? ` (${dl} days left)` : ""}.</p>
         </div>
         <form action={`/mine/${params.token}/resume`} method="post">
           <button type="submit" className="btn ghost sm">{cfg.ctaWord.split(" ")[0]} Another {w.child}</button>
@@ -48,11 +48,11 @@ export default async function Mine({ params, searchParams }: { params: { token: 
       {mine.length > 0 && (
         <section className="panel" aria-labelledby="gift-drop-off" style={{ marginBottom: 16 }}>
           <h3 id="gift-drop-off">{DRIVE.returnMethod==="mail"?"Where to Send Gifts":"Gift Drop-Off"}</h3>
-          <p style={{ whiteSpace: "pre-line" }}>{giftDropOff()}</p><p style={{marginTop:8}}>Giveaway: {DRIVE.giveawayLabel}. Return all gifts unwrapped, labelled with the {w.childLc} code. Choosing {w.aChild.toLowerCase()} means you’re providing their gifts, so please buy a minimum of {cfg.gifts.minGifts} gifts (more is wonderful). If your plans change, <a href="mailto:paradigmgiftdrive@gmail.com">contact the organizer</a>.</p>
+          <p style={{ whiteSpace: "pre-line" }}>{giftDropOff()}</p><p style={{marginTop:8}}>Giveaway: {DRIVE.giveawayLabel}. Return all gifts unwrapped, labelled with the {w.childLc} code. {w.original?"Sponsoring means you’re providing this child’s Christmas, so please buy a minimum of 3–4 gifts (more is wonderful).":<>Choosing {w.aChild.toLowerCase()} means you’re providing their gifts, so please buy a minimum of {cfg.gifts.minGifts} gifts (more is wonderful).</>} If your plans change, <a href="mailto:paradigmgiftdrive@gmail.com">contact the organizer</a>.</p>
         </section>
       )}
       {mine.length === 0 ? (
-        <div className="empty"><h3>No {w.childrenLc} yet</h3><p>When you choose {w.aChild.toLowerCase()} it shows up here.</p></div>
+        <div className="empty"><h3>No {w.childrenLc} yet</h3><p>When you {w.original?"adopt":"choose"} {w.aChild.toLowerCase()} it shows up here.</p></div>
       ) : (
         <MineAngels labels={mine.map((r) => sponsorChildName(r) || r.angel_code || w.child)}>
           {mine.map((row) => {

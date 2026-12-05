@@ -1,3 +1,4 @@
+import {wordsFor} from "@/lib/words";
 import { getCampaign } from "@/lib/campaign";
 import { browserReviewAdoptions, getSponsorStore, saveReviewChecklist } from "@/lib/review-sponsorship";
 import { NextResponse } from "next/server";
@@ -35,11 +36,13 @@ export async function POST(req: Request) {
   const b = parsed.data;
   if (b.website) return NextResponse.json({ ok: true, token: "x" }); // bots get a fake success
 
+  const cfgC = (await loadConfig()).campaign;
+  const w = wordsFor(cfgC);
   const store = await getSponsorStore();
   try {
     const session=sponsorSession();
     const saved = session ? await store.sponsorByToken(session) : null;
-    if(b.reuseSponsor===true&&!saved)return NextResponse.json({error:"Your session expired. Uncheck the saved-contact option or recover your private link.",code:"session"},{status:403});
+    if(b.reuseSponsor===true&&!saved)return NextResponse.json({error:`Your ${w.giverLc} session expired. Uncheck the saved-contact option or recover your private My ${w.children} link.`,code:"session"},{status:403});
     const sameSponsor = b.reuseSponsor !== true && saved?.email.trim().toLowerCase() === b.email.toLowerCase()
       ? saved : null;
     const contact = b.reuseSponsor === true ? saved! : {
@@ -61,7 +64,7 @@ export async function POST(req: Request) {
     let emailStatus:"sent"|"unavailable"|"demo"=demoMode()?"demo":"unavailable";
     try {
       const all=await store.list(),row=all.find(c=>c.id===b.childId),link=sponsorLink(token);
-      if(row&&link){const m=adoptionMail({brand:mailBrand((await loadConfig()).campaign),sponsorName:contact.name,row,all,link});emailStatus=await sendSponsorMail(contact.email,m.subject,m.text,m.html);}
+      if(row&&link){const m=adoptionMail({brand:mailBrand(cfgC),sponsorName:contact.name,row,all,link});emailStatus=await sendSponsorMail(contact.email,m.subject,m.text,m.html);}
     } catch { /* claim already succeeded; never turn an email failure into a failed claim */ }
     // Tell the organizers every time an angel is adopted. Never blocks or fails the adoption.
     try {
@@ -79,10 +82,10 @@ export async function POST(req: Request) {
         const row = sponsor ? (await store.list()).find((c) => c.id === b.childId) : null;
         if (session && sponsor && row && row.sponsor_id === sponsor.id) return NextResponse.json({ ok: true, alreadyAdopted: true, token: session });
       } catch { /* fall through to the ordinary unavailable answer */ }
-      return NextResponse.json({ error: "Someone just adopted this angel. Please pick another.", code: "unavailable" }, { status: 409 });
+      return NextResponse.json({ error: `Someone just ${w.original?"adopted":"chose"} this ${w.childLc}. Please pick another.`, code: "unavailable" }, { status: 409 });
     }
     if (e instanceof CampaignError && e.code === "session") {
-      return NextResponse.json({ error: "This email already has an account here. Open your private link and choose another one, or request a new link below.", code: "session" }, { status: 403 });
+      return NextResponse.json({ error: `This email already has ${w.aGiver.toLowerCase()} account. Open your private My ${w.children} link and choose ${cfgC.ctaWord.split(" ")[0]} Another ${w.child}, or request a new link below.`, code: "session" }, { status: 403 });
     }
     return NextResponse.json({ error: "We couldn't save that. Please try again." }, { status: 500 });
   }

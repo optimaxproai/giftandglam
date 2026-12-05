@@ -9,5 +9,7 @@ export const LEGACY_BRAND: MailBrand = {
 };
 
 export function mailBrand(c: CampaignConfig): MailBrand {
-  return { w: wordsFor(c), org: c.organization || c.programWord, christmas: c.tradition === "christmas", verb: /^adopt/i.test(c.ctaWord) ? "adopted" : "chosen", tagline: c.name, minGifts: c.gifts.minGifts, brandLabel: c.organization || c.programWord };
+  const w = wordsFor(c);
+  if (w.original) return { ...LEGACY_BRAND, w, christmas: c.tradition === "christmas", minGifts: c.gifts.minGifts };
+  return { w, org: c.organization || c.programWord, christmas: c.tradition === "christmas", verb: /^adopt/i.test(c.ctaWord) ? "adopted" : "chosen", tagline: c.name, minGifts: c.gifts.minGifts, brandLabel: c.organization || c.programWord };
 }

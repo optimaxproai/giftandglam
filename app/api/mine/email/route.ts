@@ -1,3 +1,4 @@
+import { wordsFor } from "@/lib/words";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getSponsorStore } from "@/lib/review-sponsorship";
@@ -22,7 +23,7 @@ export async function POST(req: Request) {
   try {
     const store = await getSponsorStore();
     const sponsor = await store.sponsorByToken(p.data.token);
-    if (!sponsor) return NextResponse.json({ error: "Your link wasn't recognized. Please reopen your private link." }, { status: 404 });
+    if (!sponsor) return NextResponse.json({ error: `Your link wasn't recognized. Please reopen your private My ${wordsFor((await loadConfig()).campaign).children} link.` }, { status: 404 });
     const all = await store.list();
     const row = all.find((c) => c.sponsor_id === sponsor.id && c.angel_code === p.data.angel);
     const link = sponsorLink(p.data.token);

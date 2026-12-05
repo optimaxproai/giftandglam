@@ -30,7 +30,7 @@ export default function ClaimForm({child,hasSponsorSession=false,onUnavailable,d
       <div className="field">
         <label htmlFor="cl-email">Email (required)</label>
         <input id="cl-email" name="email" type="email" autoComplete="email" required maxLength={200} aria-describedby="claim-email-help"/>
-        <small id="claim-email-help">We use your email to send your confirmation, private My {w.children} link, and gift drop-off reminders. It stays private from families and other {w.giversLc}. Leave your name and phone blank to take part anonymously.</small>
+        <small id="claim-email-help">We use your email to send your confirmation, private My {w.children} link, and gift drop-off reminders. It stays private from families and other {w.giversLc}. Leave your name and phone blank to {w.original?"sponsor":"take part"} anonymously.</small>
       </div>
       <div className="field"><label htmlFor="cl-name">Your name (optional)</label><input id="cl-name" name="name" autoComplete="name" maxLength={120}/></div>
       <div className="field"><label htmlFor="cl-phone">Phone (optional)</label><input id="cl-phone" name="phone" type="tel" autoComplete="tel" maxLength={40}/></div>
