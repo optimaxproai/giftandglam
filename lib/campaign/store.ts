@@ -12,6 +12,8 @@ import type { DonationOffer,DonationOfferInput,DonationOfferUpdate } from "../do
 export type ArchiveEntry = { year: number; name: string; savedAt: string; children: number; sponsored: number; config: CampaignConfig };
 import type { LockRow } from "../settingsLock";
 export type DesignAsset = { type: string; data: string };
+/** Unpublished campaign settings. The public pages never read this; only the organizer's preview does. */
+export type DraftRow = { campaign: CampaignConfig; savedAt: string; savedBy: string };
 export type ConfigPair = { campaign: CampaignConfig; platform: PlatformConfig };
 export type Settings = { maxAge: number; maxAgeConfirmed: boolean; labelStock: LabelStockSetting };
 
@@ -61,6 +63,13 @@ export interface CampaignStore {
   saveLock(row: LockRow): Promise<void>;
   designAsset(kind: string): Promise<DesignAsset | null>;
   saveDesignAsset(kind: string, asset: DesignAsset | null): Promise<void>;
+  /** The draft: what the organizer is working on. Null when everything saved is already live. */
+  getDraft(): Promise<DraftRow | null>;
+  saveDraft(campaign: CampaignConfig, savedBy: string): Promise<void>;
+  clearDraft(): Promise<void>;
+  /** Artwork uploaded into the draft. Replaces the live artwork only when the draft is made live. */
+  draftDesignAsset(kind: string): Promise<DesignAsset | null>;
+  saveDraftDesignAsset(kind: string, asset: DesignAsset | null): Promise<void>;
   mineAction(a: { token: string; childId: string; action: "bought" | "release" }): Promise<boolean>;
 }
 
@@ -68,10 +77,10 @@ const nowIso = () => new Date().toISOString();
 
 /* ------------------------------------------------------------------ memory */
 
-type MemState = { children: ChildRow[]; families: Map<string, FamilyRow & { phone_norm?: string | null; email_norm?: string | null }>; sponsors: Map<string, SponsorRow & { email_norm: string }>; sponsorContacts: Map<string, SponsorContact>; sponsorFlyers: Map<string, SponsorFlyer>; sponsorLogos: Map<string, SponsorLogo>; designs: Map<string, DesignAsset>; lock: LockRow | null; giftItems: GiftItem[]; donationOffers:DonationOffer[]; settings: Settings; config: ConfigPair; archive: ArchiveEntry[]; no: number; code: number };
+type MemState = { children: ChildRow[]; families: Map<string, FamilyRow & { phone_norm?: string | null; email_norm?: string | null }>; sponsors: Map<string, SponsorRow & { email_norm: string }>; sponsorContacts: Map<string, SponsorContact>; sponsorFlyers: Map<string, SponsorFlyer>; sponsorLogos: Map<string, SponsorLogo>; designs: Map<string, DesignAsset>; draftDesigns: Map<string, DesignAsset>; draft: DraftRow | null; lock: LockRow | null; giftItems: GiftItem[]; donationOffers:DonationOffer[]; settings: Settings; config: ConfigPair; archive: ArchiveEntry[]; no: number; code: number };
 
 export function emptyState(): MemState {
-  return { children: [], families: new Map(), sponsors: new Map(), sponsorContacts: new Map(), sponsorFlyers: new Map(), sponsorLogos: new Map(), designs: new Map(), lock: null, giftItems: [], donationOffers:[], settings: { maxAge: DEFAULT_MAX_AGE, maxAgeConfirmed: false, labelStock: null }, config: { campaign: resolveCampaign(null), platform: resolvePlatform(null) }, archive: [], no: 0, code: 0 };
+  return { children: [], families: new Map(), sponsors: new Map(), sponsorContacts: new Map(), sponsorFlyers: new Map(), sponsorLogos: new Map(), designs: new Map(), draftDesigns: new Map(), draft: null, lock: null, giftItems: [], donationOffers:[], settings: { maxAge: DEFAULT_MAX_AGE, maxAgeConfirmed: false, labelStock: null }, config: { campaign: resolveCampaign(null), platform: resolvePlatform(null) }, archive: [], no: 0, code: 0 };
 }
 
 /** In-memory store. Mirrors the database rules (angel codes, published-needs-approved, atomic claim). */
@@ -165,6 +174,23 @@ export function createMemoryStore(state: MemState = emptyState(), newRecordId = 
     async saveDesignAsset(kind, asset) {
       if (asset) state.designs.set(kind, clone(asset));
       else state.designs.delete(kind);
+    },
+    async getDraft() {
+      return clone(state.draft);
+    },
+    async saveDraft(campaign, savedBy) {
+      state.draft = clone({ campaign, savedAt: nowIso(), savedBy });
+    },
+    async clearDraft() {
+      state.draft = null;
+      state.draftDesigns.clear();
+    },
+    async draftDesignAsset(kind) {
+      return clone(state.draftDesigns.get(kind) ?? null);
+    },
+    async saveDraftDesignAsset(kind, asset) {
+      if (asset) state.draftDesigns.set(kind, clone(asset));
+      else state.draftDesigns.delete(kind);
     },
     async getSettings() {
       return { ...state.settings };
@@ -354,8 +380,28 @@ export function createSupabaseStore(): CampaignStore {
       if (asset) ok(await db().from("drive_settings").upsert({ key: `design_${kind}`, value: asset, updated_at: nowIso() }));
       else ok(await db().from("drive_settings").delete().eq("key", `design_${kind}`));
     },
+    async getDraft() {
+      const row = ok(await db().from("drive_settings").select("value").eq("key", "campaign_draft").maybeSingle()) as { value?: { campaign?: unknown; savedAt?: string; savedBy?: string } } | null;
+      if (!row?.value?.campaign) return null;
+      return { campaign: resolveCampaign(row.value.campaign), savedAt: row.value.savedAt ?? "", savedBy: row.value.savedBy ?? "" };
+    },
+    async saveDraft(campaign, savedBy) {
+      ok(await db().from("drive_settings").upsert({ key: "campaign_draft", value: { campaign, savedAt: nowIso(), savedBy }, updated_at: nowIso() }));
+    },
+    async clearDraft() {
+      ok(await db().from("drive_settings").delete().eq("key", "campaign_draft"));
+      ok(await db().from("drive_settings").delete().like("key", "draft_design_%"));
+    },
+    async draftDesignAsset(kind) {
+      const row = ok(await db().from("drive_settings").select("value").eq("key", `draft_design_${kind}`).maybeSingle()) as { value?: DesignAsset } | null;
+      return row?.value?.data ? row.value : null;
+    },
+    async saveDraftDesignAsset(kind, asset) {
+      if (asset) ok(await db().from("drive_settings").upsert({ key: `draft_design_${kind}`, value: asset, updated_at: nowIso() }));
+      else ok(await db().from("drive_settings").delete().eq("key", `draft_design_${kind}`));
+    },
     async getSettings() {
-      const rows = ok(await db().from("drive_settings").select("key,value").not("key", "like", "design_%")) as { key: string; value: Record<string, unknown> }[];
+      const rows = ok(await db().from("drive_settings").select("key,value").not("key", "like", "design_%").not("key", "like", "draft_design_%").not("key", "eq", "campaign_draft")) as { key: string; value: Record<string, unknown> }[];
       const get = (k: string) => rows.find((r) => r.key === k)?.value;
       const ma = get(SETTINGS_KEYS.maxAge) as { value?: number; confirmed?: boolean } | undefined;
       const ls = get(SETTINGS_KEYS.labelStock) as { value?: LabelStockSetting } | undefined;

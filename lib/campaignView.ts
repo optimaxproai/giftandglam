@@ -1,13 +1,17 @@
 import { getCampaign } from "@/lib/campaign";
 import { DEFAULT_CAMPAIGN, DEFAULT_PLATFORM, dayLabel, type CampaignConfig, type PlatformConfig } from "@/lib/campaignConfig";
-import { DRIVE } from "@/lib/drive";
+import { driveFor } from "@/lib/drive";
+import { workingCopy } from "@/lib/campaignDraft";
 import { fillTokens, type PageConfig } from "@/lib/campaignPage";
 import { activeFields } from "@/lib/intake";
 
 /** The saved settings, or the 2026 defaults if the database can't be reached, so a public page never fails over settings. */
-export async function loadConfig(): Promise<{ campaign: CampaignConfig; platform: PlatformConfig }> {
+export async function loadConfig(opts?: { draft?: boolean }): Promise<{ campaign: CampaignConfig; platform: PlatformConfig }> {
   try {
-    return await (await getCampaign()).store.getConfig();
+    const { store } = await getCampaign();
+    const cfg = await store.getConfig();
+    // The organizer's preview reads the draft (or live when there is none). Callers only pass draft after checking the organizer is signed in.
+    return opts?.draft ? { campaign: (await workingCopy(store)).campaign, platform: cfg.platform } : cfg;
   } catch {
     return { campaign: DEFAULT_CAMPAIGN, platform: DEFAULT_PLATFORM };
   }
@@ -15,12 +19,12 @@ export async function loadConfig(): Promise<{ campaign: CampaignConfig; platform
 
 const article = (w: string) => (/^[aeiou]/i.test(w) ? "an" : "a");
 export function tokenVars(c: CampaignConfig): Record<string, string> {
-  const g = DRIVE.dropOffInline;
+  const d = driveFor(c);
   return {
     child: c.childWord, child_lc: c.childWord.toLowerCase(), a_child: `${article(c.childWord)} ${c.childWord}`, a_child_lc: `${article(c.childWord)} ${c.childWord.toLowerCase()}`,
-    due: dayLabel(c.dates.giftsDue) ?? DRIVE.returnByLabel, due_long: dayLabel(c.dates.giftsDue, true) ?? DRIVE.returnByLong,
-    event: dayLabel(c.dates.eventDay) ?? DRIVE.giveawayLabel, event_long: dayLabel(c.dates.eventDay, true) ?? DRIVE.giveawayLong,
-    min: c.gifts.minGifts, dropoff: g, hours: DRIVE.dropOffHours, org: c.organization, campaign: c.name, greeting: c.greeting,
+    due: dayLabel(c.dates.giftsDue) ?? d.returnByLabel, due_long: dayLabel(c.dates.giftsDue, true) ?? d.returnByLong,
+    event: dayLabel(c.dates.eventDay) ?? d.giveawayLabel, event_long: dayLabel(c.dates.eventDay, true) ?? d.giveawayLong,
+    min: c.gifts.minGifts, dropoff: d.dropOffInline, hours: d.dropOffHours, org: c.organization, campaign: c.name, greeting: c.greeting,
   };
 }
 
@@ -28,14 +32,16 @@ export function tokenVars(c: CampaignConfig): Record<string, string> {
 export type TreeWording = {
   headline: string; childWord: string; ctaWord: string; motif: string;
   dueShort: string; dueLong: string; eventShort: string; eventLong: string;
-  dropOff: string; hours: string;
+  dropOff: string; hours: string; giftSuggestion: string;
+  /** True in the organizer's preview: the page looks and clicks like the real one, but nobody can adopt from it. */
+  preview: boolean;
   page: PageConfig; show: PageConfig["show"];
   ornamentUrl: string | null; sceneUrl: string | null; logoUrl: string | null; bannerUrl: string | null;
   /** id -> label for the sponsor-visible extra intake fields that are switched on. */
   extraLabels: Record<string, string>;
 };
-const asset = (kind: string, v: number) => (v > 0 ? `/api/design/${kind}?v=${v}` : null);
-export function treeWording(c: CampaignConfig): TreeWording {
+export function treeWording(c: CampaignConfig, opts?: { draft?: boolean }): TreeWording {
+  const asset = (kind: string, v: number) => (v > 0 ? `/api/design/${kind}?v=${v}${opts?.draft ? "&draft=1" : ""}` : null);
   const v = tokenVars(c);
   const f = (s: string) => fillTokens(s, v);
   const p = c.page;
@@ -49,7 +55,7 @@ export function treeWording(c: CampaignConfig): TreeWording {
   };
   return {
     headline: c.heroHeadline, childWord: c.childWord, ctaWord: c.ctaWord, motif: c.motif,
-    dueShort: v.due, dueLong: v.due_long, eventShort: v.event, eventLong: v.event_long, dropOff: v.dropoff, hours: v.hours,
+    dueShort: v.due, dueLong: v.due_long, eventShort: v.event, eventLong: v.event_long, dropOff: v.dropoff, hours: v.hours, giftSuggestion: driveFor(c).giftSuggestion, preview: !!opts?.draft,
     page, show: p.show,
     ornamentUrl: asset("ornament", c.design.ornament), sceneUrl: asset("scene", c.design.scene), logoUrl: asset("logo", c.design.logo), bannerUrl: asset("banner", c.design.banner),
     extraLabels: Object.fromEntries(activeFields(c.intake, "child").filter((x) => x.sponsor && x.id !== "favColor").map((x) => [x.id, x.label])),

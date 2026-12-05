@@ -21,6 +21,32 @@ export const DRIVE = {
   goal: 60,
 };
 
+/** The values above as written, before any saved settings are applied. Draft previews start from these, never from another campaign's values. */
+const DRIVE_BASE = { ...DRIVE };
+
+/**
+ * What DRIVE would hold for this campaign, without touching DRIVE itself. Used to preview a draft, so a preview
+ * never changes (or races with) what the live pages read.
+ */
+export function driveFor(c: import("./campaignConfig").CampaignConfig) {
+  const out = { returnBy: DRIVE_BASE.returnBy, returnByLabel: DRIVE_BASE.returnByLabel, returnByLong: DRIVE_BASE.returnByLong, giveawayLabel: DRIVE_BASE.giveawayLabel, giveawayLong: DRIVE_BASE.giveawayLong, dropOffInline: DRIVE_BASE.dropOffInline, dropOffHours: DRIVE_BASE.dropOffHours, giftSuggestion: DRIVE_BASE.giftSuggestion };
+  const due = c.dates.giftsDue, ev = c.dates.eventDay;
+  if (dayLabel(due, false)) {
+    const [y, m, d] = due.split("-").map(Number);
+    out.returnBy = new Date(Date.UTC(y, m - 1, d + 1, 4, 59, 59));
+    out.returnByLabel = dayLabel(due, false)!;
+    out.returnByLong = dayLabel(due, true)!;
+  }
+  if (dayLabel(ev, false)) { out.giveawayLabel = dayLabel(ev, false)!; out.giveawayLong = dayLabel(ev, true)!; }
+  const g = c.gifts;
+  if (JSON.stringify(g) !== JSON.stringify(DEFAULT_CAMPAIGN.gifts)) {
+    out.dropOffInline = [g.dropOffLocation, g.dropOffAddress].filter(Boolean).join(", ");
+    out.dropOffHours = g.dropOffHours;
+    out.giftSuggestion = `Sponsoring means you’re providing that child’s ${c.tradition === "none" ? "gifts" : "celebration"}. Buy as much as you’d like, with a minimum of ${g.minGifts} gifts from their list: their needs first, then their wishes.`;
+  }
+  return out;
+}
+
 /** Overlay the organizer's saved settings onto DRIVE so emails, PDFs and pages that read DRIVE follow them. Defaults leave DRIVE as written above. */
 export function applyCampaignToDrive(c: import("./campaignConfig").CampaignConfig) {
   const label = dayLabel;

@@ -32,7 +32,7 @@ export default function DesignTab({ c, onChange }: { c: CampaignConfig; onChange
       const res = await fetch("/api/admin/design", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind, dataUrl }) });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) setMsg((m) => ({ ...m, [kind]: { ok: false, text: body.error || "Couldn't save that image." } }));
-      else { setMsg((m) => ({ ...m, [kind]: { ok: true, text: dataUrl ? "Saved. It's live on the home page." : "Removed." } })); onChange({ ...c.design, [kind]: body.version ?? 0 }); }
+      else { setMsg((m) => ({ ...m, [kind]: { ok: true, text: dataUrl ? "Added to your draft. Preview it, then make it live." : "Removed from your draft." } })); onChange({ ...c.design, [kind]: body.version ?? 0 }); }
     } catch { setMsg((m) => ({ ...m, [kind]: { ok: false, text: "Couldn't reach the server." } })); }
     finally { setBusy(null); }
   }
@@ -44,7 +44,7 @@ export default function DesignTab({ c, onChange }: { c: CampaignConfig; onChange
     <>
       <section className="panel">
         <h3>Your own design</h3>
-        <p className="muted">Upload artwork to make the home page yours. Each piece saves the moment you upload it and goes live right away. Anything you leave empty keeps the standard look. Only upload artwork you own or have the right to use.</p>
+        <p className="muted">Upload artwork to make the home page yours. Each piece saves into your draft the moment you upload it. Nothing goes live until you preview it and press Make this live. Anything you leave empty keeps the standard look. Only upload artwork you own or have the right to use.</p>
       </section>
       {DESIGN_SPECS.map((s) => {
         const v = c.design[s.id], m = msg[s.id];
@@ -68,7 +68,7 @@ export default function DesignTab({ c, onChange }: { c: CampaignConfig; onChange
                 {m && <p role="status" className={m.ok ? "ok" : "err"} style={{ marginTop: 8 }}>{m.text}</p>}
               </div>
               <div style={{ border: "1px dashed var(--line)", borderRadius: 12, minHeight: 90, display: "grid", placeItems: "center", background: s.transparent ? "#3a5d4e" : "var(--frost)", padding: 8 }}>
-                {v > 0 ? <img src={`/api/design/${s.id}?v=${v}`} alt={`${s.label} preview`} style={{ maxWidth: "100%", maxHeight: 160, objectFit: "contain" }} /> : <small className="muted" style={{ color: s.transparent ? "#d8efe2" : undefined }}>Standard look</small>}
+                {v > 0 ? <img src={`/api/design/${s.id}?v=${v}&draft=1`} alt={`${s.label} preview`} style={{ maxWidth: "100%", maxHeight: 160, objectFit: "contain" }} /> : <small className="muted" style={{ color: s.transparent ? "#d8efe2" : undefined }}>Standard look</small>}
               </div>
             </div>
           </section>

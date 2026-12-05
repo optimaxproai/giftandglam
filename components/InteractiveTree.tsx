@@ -5,7 +5,6 @@ import {useMemo,useRef,useState,useEffect} from "react";
 import type {PublicChild} from "@/lib/types";
 import {layoutAngelTree,treeColor,treeMatches,type TreeFilters} from "@/lib/treeLayout";
 import type {CampaignImpact} from "@/lib/campaignImpact";
-import {DRIVE} from "@/lib/drive";
 import type {TreeWording} from "@/lib/campaignView";
 import GiftMessage from "./GiftMessage";
 import styles from "./InteractiveTree.module.css";
@@ -21,8 +20,8 @@ function TreeDetail({child,hidden,hasSponsorSession,onBrowse,w}:{child:PublicChi
   {hidden&&<p className="muted">This {w.childWord.toLowerCase()} is outside your current filters. Select Show full tree to see their ornament again.</p>}
   <div className={`facts ${styles.sizeRow}`}>{[["Shirt",child.tops],["Pants",child.bottoms],["Coat",child.coat_size],["Shoes",child.shoes],...(child.favColor ? [["Favorite color",child.favColor]] : []),...Object.entries(child.extras||{}).filter(([k])=>w.extraLabels[k]).map(([k,v])=>[w.extraLabels[k],v])].map(([label,size])=><div className="fact" key={label}><small>{label}</small>{size || "Not provided"}</div>)}</div>
   <div className={styles.giftRow}><GiftList title="Wants" items={child.wants}/><GiftList title="Needs" items={child.needs}/><GiftList title="Interests" items={child.faves}/></div>{child.gifts.length>0&&<GiftList title="Optional gift cards" items={child.gifts.map(g=>`$${g.amount} ${g.store}`)}/>}
-  <p className="muted">{DRIVE.giftSuggestion}</p>
-  {taken||(adopting&&!child.available)?<div className="err" role="alert"><p>Someone just adopted {child.code}. The tree has been refreshed.</p><button type="button" className="btn sm" onClick={onBrowse}>Find another {w.childWord.toLowerCase()}</button></div>:adopting?<div className={styles.claimSection}><ClaimForm dueLabel={w.dueShort} child={child} hasSponsorSession={hasSponsorSession} onUnavailable={()=>setTaken(true)}/></div>:child.available?<button type="button" className="btn" onClick={()=>setAdopting(true)}>{w.ctaWord.split(" ")[0]} {child.code}</button>:<p className="ok">This {w.childWord.toLowerCase()} has a sponsor. Thank you!</p>}
+  <p className="muted">{w.giftSuggestion}</p>
+  {taken||(adopting&&!child.available)?<div className="err" role="alert"><p>Someone just adopted {child.code}. The tree has been refreshed.</p><button type="button" className="btn sm" onClick={onBrowse}>Find another {w.childWord.toLowerCase()}</button></div>:adopting?<div className={styles.claimSection}><ClaimForm dueLabel={w.dueShort} suggestion={w.giftSuggestion} child={child} hasSponsorSession={hasSponsorSession} onUnavailable={()=>setTaken(true)}/></div>:child.available?<button type="button" className="btn" onClick={()=>w.preview?undefined:setAdopting(true)} disabled={w.preview} title={w.preview?"Preview only: adopting is turned off here":undefined}>{w.ctaWord.split(" ")[0]} {child.code}{w.preview&&" (preview only)"}</button>:<p className="ok">This {w.childWord.toLowerCase()} has a sponsor. Thank you!</p>}
   <div className={styles.browse}><p className="muted">Want to keep looking? Your filters will stay as they are.</p><button type="button" className="btn ghost sm" onClick={onBrowse}>Find another {w.childWord.toLowerCase()}</button></div></>;
 }
 function scrollTo(el:HTMLElement|null){if(!el)return;el.scrollIntoView({block:"start",behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});el.focus({preventScroll:true})}

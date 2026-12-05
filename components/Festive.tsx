@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { DRIVE } from "@/lib/drive";
+import { driveFor } from "@/lib/drive";
 import { demoMode } from "@/lib/demo";
 import { reviewMode } from "@/lib/mode";
 import Countdown from "@/components/Countdown";
@@ -55,8 +55,10 @@ export function Tree({ size = 38 }: { size?: number }) {
   );
 }
 
-export async function SiteShell({ children, hero, admin = false }: { children: ReactNode; hero?: ReactNode; admin?: boolean }) {
-  const { campaign } = await loadConfig();
+/** `draft`: the organizer's preview, which shows the unpublished settings. Only pages that have checked for a signed-in organizer pass it. */
+export async function SiteShell({ children, hero, admin = false, draft = false }: { children: ReactNode; hero?: ReactNode; admin?: boolean; draft?: boolean }) {
+  const { campaign } = await loadConfig({ draft });
+  const drive = driveFor(campaign);
   return (
     <>
       {reviewMode() ? (
@@ -76,7 +78,7 @@ export async function SiteShell({ children, hero, admin = false }: { children: R
                 <small>{admin ? "Organizer console" : campaign.name}</small>
               </span>
             </Link>
-            {!admin && <Countdown due={DRIVE.returnBy.toISOString()} label={DRIVE.returnByLabel} opened={campaign.dates.treeOpens ? new Date(campaign.dates.treeOpens + "T05:00:00Z").toISOString() : undefined} />}
+            {!admin && <Countdown due={drive.returnBy.toISOString()} label={drive.returnByLabel} opened={campaign.dates.treeOpens ? new Date(campaign.dates.treeOpens + "T05:00:00Z").toISOString() : undefined} />}
             <div className="nav-links">
               {admin ? (
                 <>
@@ -112,17 +114,18 @@ export async function SiteShell({ children, hero, admin = false }: { children: R
       </div>
       <div className="wrap">
         {children}
-        <Footer />
+        <Footer draft={draft} />
       </div>
     </>
   );
 }
 
-export async function Footer() {
-  const { campaign, platform } = await loadConfig();
+export async function Footer({ draft = false }: { draft?: boolean } = {}) {
+  const { campaign, platform } = await loadConfig({ draft });
+  const drive = driveFor(campaign);
   return (
     <>
-      <p className="foot">{platform.poweredBy ? "A community project built with OptiMaxProAI. " : ""}Every gift is returned unwrapped by {dayLabel(campaign.dates.giftsDue) ?? DRIVE.returnByLabel}.</p>
+      <p className="foot">{platform.poweredBy ? "A community project built with OptiMaxProAI. " : ""}Every gift is returned unwrapped by {dayLabel(campaign.dates.giftsDue) ?? drive.returnByLabel}.</p>
       <nav className="foot-links" aria-label="Legal and contact">
         <Link href="/privacy">Privacy Policy</Link>
         <Link href="/terms">Terms of Use</Link>
