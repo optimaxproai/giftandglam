@@ -1,11 +1,13 @@
 import type { PublicSponsor } from "@/lib/sponsorContacts";
+import { DEFAULT_WORDS, type Words } from "@/lib/words";
 
 /** Public thank-you list of our sponsors. Only sponsors an organizer ticked "Display" appear. Edited only by organizers under Sponsors & Donations. */
-export default function SponsorsList({ sponsors }: { sponsors: PublicSponsor[] }) {
+export default function SponsorsList({ sponsors, words }: { sponsors: PublicSponsor[]; words?: Words }) {
+  const w = words ?? DEFAULT_WORDS;
   if (!sponsors.length) return null;
   return (
-    <section className="panel sponsors-on-tree" aria-label="Sponsors">
-      <h2>Our Sponsors</h2>
+    <section className="panel sponsors-on-tree" aria-label={w.givers}>
+      <h2>Our {w.givers}</h2>
       <p className="muted">Thank you to the businesses and neighbors who make this drive possible.</p>
       <ul className="sponsor-list">
         {sponsors.map((s) => (

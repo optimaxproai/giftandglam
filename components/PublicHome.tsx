@@ -6,7 +6,9 @@ import { campaignImpact, type CampaignImpact as Totals } from "@/lib/campaignImp
 import { sponsorSession } from "@/lib/sponsor-session";
 import CampaignImpact from "@/components/CampaignImpact";
 import { getCampaign } from "@/lib/campaign";
+import { shareProps } from "@/lib/shareProps";
 import SponsorsList from "@/components/SponsorsList";
+import { wordsFor } from "@/lib/words";
 import { adminUser } from "@/lib/auth";
 import { loadConfig, treeWording } from "@/lib/campaignView";
 import { paletteCss } from "@/lib/campaignConfig";
@@ -44,8 +46,8 @@ export default async function PublicHome({angel,draft=false}: {angel?: string;dr
     {paletteCss(cfg.palette) && <style>{paletteCss(cfg.palette)}</style>}
     {platform.paused && <div className="banner-warn" role="status">{platform.pauseMessage}</div>}
     {cfg.page.show.thanks && <p className="campaign-thanks">{cfg.welcome}</p>}
-    {totals && cfg.page.show.impact && <CampaignImpact totals={totals} year={cfg.year} childWord={cfg.childWord} christmas={cfg.tradition === "christmas"}/>}
-    {cfg.sponsors.showOnTree && (sponsors.length ? <SponsorsList sponsors={sponsors}/> : (await adminUser()) && <p className="banner-warn" role="note">Organizers only: the Our Sponsors section appears here once a sponsor is set to Display. Tick Display (and upload a logo) under <a href="/admin/sponsors">Sponsors &amp; Donations</a>, Sponsor contacts.</p>)}
-    {cfg.page.show.share && <ShareCampaign/>}
+    {totals && cfg.page.show.impact && <CampaignImpact totals={totals} year={cfg.year} childWord={cfg.childWord} words={wordsFor(cfg)} christmas={cfg.tradition === "christmas"}/>}
+    {cfg.sponsors.showOnTree && (sponsors.length ? <SponsorsList sponsors={sponsors} words={wordsFor(cfg)}/> : (await adminUser()) && <p className="banner-warn" role="note">Organizers only: the Our {wordsFor(cfg).givers} section appears here once {wordsFor(cfg).aGiver.toLowerCase()} is set to Display. Tick Display (and upload a logo) under <a href="/admin/sponsors">Sponsors &amp; Donations</a>, Sponsor contacts.</p>)}
+    {cfg.page.show.share && <ShareCampaign {...shareProps(cfg)}/>}
   </SiteShell>;
 }

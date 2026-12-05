@@ -3,6 +3,8 @@ import { z } from "zod";
 import { getSponsorStore } from "@/lib/review-sponsorship";
 import { allow, clientIp } from "@/lib/rateLimit";
 import { adoptionMail } from "@/lib/adoptionMail";
+import { mailBrand } from "@/lib/mailBrand";
+import { loadConfig } from "@/lib/campaignView";
 import { sendSponsorMail, sponsorLink } from "@/lib/sponsorMail";
 
 export const dynamic = "force-dynamic";
@@ -20,12 +22,12 @@ export async function POST(req: Request) {
   try {
     const store = await getSponsorStore();
     const sponsor = await store.sponsorByToken(p.data.token);
-    if (!sponsor) return NextResponse.json({ error: "Your link wasn't recognized. Please reopen your private My Angels link." }, { status: 404 });
+    if (!sponsor) return NextResponse.json({ error: "Your link wasn't recognized. Please reopen your private link." }, { status: 404 });
     const all = await store.list();
     const row = all.find((c) => c.sponsor_id === sponsor.id && c.angel_code === p.data.angel);
     const link = sponsorLink(p.data.token);
     if (!row || !link) return NextResponse.json({ error: "We couldn't find that angel on your account." }, { status: 404 });
-    const m = adoptionMail({ sponsorName: sponsor.name, row, all, link });
+    const m = adoptionMail({brand:mailBrand((await loadConfig()).campaign), sponsorName: sponsor.name, row, all, link });
     const status = await sendSponsorMail(sponsor.email, m.subject, m.text, m.html);
     if (status === "unavailable") return NextResponse.json({ error: "Email isn't available right now. Use Download gift list or Print instead, or contact the organizer." }, { status: 503 });
     return NextResponse.json({ ok: true, status });
