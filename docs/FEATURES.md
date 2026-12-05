@@ -89,6 +89,15 @@ Sponsors may buy online (Amazon, Target, Walmart) and ship to the organization. 
 ### Responsibility checkbox (BUILT in PR #45, needs lawyer)
 Wording: "I will review the Privacy Policy and Terms of Use with my organization's council, and I accept responsibility for how this campaign collects and uses families' information." Shown under Children & privacy and on Go live; stored through `accept_terms` as `termsAcceptedBy/At` (who and when). `RESPONSIBILITY_TEXT` in `lib/campaignConfig.ts`. Not legal advice; a lawyer must review it and the Terms before real customers.
 
+## 4b. Roles, onboarding and pricing (added 2026-12-05; DECIDED unless marked OPEN)
+
+- **Words (BUILT in settings, NOT yet applied):** `childWord` and `sponsorWord` ("The sponsor is called") exist in Settings, but public pages, emails and print sheets still hard-code "sponsor" in most places. Wiring `sponsorWord` through (church: "giver", school: "sponsor", nonprofit: "donor") and adding a **campaign word** (Giving Tree, Angel Tree, Blessing Drive) is planned; the VA/church checklist asks for all three on the intake call.
+- **Roles (PLANNED, security first):** Owner (OptiMaxProAI, `ANGEL_PLATFORM_EMAILS`, sees everything), Organizer (the church, `ANGEL_ADMIN_EMAILS`), and a new **Assistant** (virtual assistant, new `ANGEL_ASSISTANT_EMAILS`) who can see Settings and Preview but **never** families, children, sponsors, donations, import or exports. Enforced on the server in every route, not just hidden in the menu, with tests. The VA must not be added to `ANGEL_ADMIN_EMAILS`, because that list sees all private data.
+- **Conflict to resolve (OPEN):** the draft onboarding checklist has the VA loading families (Stage 5). That contradicts "VA sees no private information". Working answer: the church organizer (or the tech owner) loads families; the VA never touches them and stays off screen-shares during that step.
+- **Onboarding control center (PLANNED, in the OptiMaxProAI copy, not the customers'):** one record per church, the intake-call form (required fields listed in the checklist), a checklist per role (Owner sees all, VA sees only VA items, tech owner sees Stage 3), and an export that seeds the new church's settings. On go-live the church's own site sends a "thank you for signing up, here are your next steps" email with their admin link (reuses the Phase 3 sender).
+- **Checklist drift to fix:** mail-in gifts now exist; going live no longer needs two organizers or an approved child; the responsibility checkbox replaces "accept the Terms"; the setup guide replaces the tab order in Stage 4.
+- **Price (OPEN):** founder idea is $1,500 with $1,000 donated back to the church. See the pricing discussion in the chat; recommendation is to avoid pay-then-rebate and use an invoice credit plus an annual renewal. Not decided.
+
 ## 5. Communications rules (DECIDED)
 - Campaign emails: copy-only in this version. Send-from-the-app is the next version.
 - Only the sponsor thank-you sends automatically (Phase 3), through Resend, capped and opt-out-able.
