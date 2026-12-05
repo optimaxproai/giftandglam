@@ -47,6 +47,7 @@ export const CAMPAIGN_TYPES = [
   { id: "season", name: "Seasonal giving", note: "December holiday drive", ready: true },
   { id: "school", name: "Back to school", note: "Supplies and clothing", ready: true },
   { id: "care", name: "Children in care", note: "Hospital or long-term illness", ready: true },
+  { id: "agingout", name: "Youth aging out of foster care", note: "Launch kits for young adults leaving care", ready: true },
   { id: "relief", name: "Disaster relief", note: "Families rebuilding", ready: true },
   { id: "food", name: "Food & essentials", note: "Pantry and household needs", ready: true },
   { id: "custom", name: "Custom campaign", note: "Build your own", ready: true },
@@ -69,6 +70,8 @@ export const CampaignConfigSchema = z.object({
   greeting: text(60, 1),
   childWord: text(24, 1),
   sponsorWord: text(24, 1),
+  /** What the campaign itself is called in headings and emails: "Virtual Angel Tree", "Giving Tree", "Launch Fund". */
+  programWord: text(40, 1),
   ctaWord: text(40, 1),
   palette: z.enum(PALETTE_IDS),
   gifts: z.object({
@@ -109,6 +112,7 @@ export const DEFAULT_CAMPAIGN: CampaignConfig = {
   greeting: "Merry Christmas",
   childWord: "Angel",
   sponsorWord: "Sponsor",
+  programWord: "Virtual Angel Tree",
   ctaWord: "Adopt an Angel",
   palette: "evergreen",
   gifts: {

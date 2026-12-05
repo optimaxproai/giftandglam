@@ -8,6 +8,7 @@ import { loadConfig } from "@/lib/campaignView";
 import { dayLabel } from "@/lib/campaignConfig";
 import { staffRole } from "@/lib/auth";
 import { getCampaign } from "@/lib/campaign";
+import { wordsFor } from "@/lib/words";
 
 /** Deterministic flakes (no randomness, so server and client markup match). */
 export function Snow() {
@@ -78,7 +79,7 @@ export async function SiteShell({ children, hero, admin = false, draft = false }
             <Link href={admin ? "/admin" : "/"} className="logo">
               <Tree />
               <span>
-                Virtual Angel Tree
+                {campaign.programWord}
                 <small>{admin ? "Organizer console" : campaign.name}</small>
               </span>
             </Link>
@@ -113,7 +114,7 @@ export async function SiteShell({ children, hero, admin = false, draft = false }
               ) : (
                 <>
                   <Link href="/">The tree</Link>
-                  <Link href="/mine">My Angels</Link>
+                  <Link href="/mine">My {wordsFor(campaign).children}</Link>
                   <Link href="/donate" className="nav-donate">Donate</Link>
                   <Link href="/contact">Contact Us</Link>
                   <Link href="/admin">Organizers</Link>

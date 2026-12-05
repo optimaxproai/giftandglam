@@ -1,3 +1,4 @@
+import { loadConfig } from "@/lib/campaignView";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getCampaign } from "@/lib/campaign";
@@ -17,7 +18,7 @@ export async function POST(req:Request){
     if(!allow(`recover-email:${createHash("sha256").update(normEmail(email)).digest("hex")}`,3,15*60_000))return NextResponse.json(generic);
     const store=(await getCampaign()).store;
     const sponsor=code?(await store.list()).find(c=>c.angel_code?.toUpperCase()===code.toUpperCase()&&c.sponsor&&normEmail(c.sponsor.email)===normEmail(email))?.sponsor:await store.sponsorByEmail(email);
-    if(sponsor){const link=sponsorLink(sponsor.token);if(link)await sendSponsorMail(sponsor.email,"Gift & Glam: your private My Angels link",`Open your private shopping checklist and gift instructions:\n${link}\n\nKeep this link private. If you didn't request it, ignore this message.`);}
+    if(sponsor){const link=sponsorLink(sponsor.token);if(link)await sendSponsorMail(sponsor.email,`${(await loadConfig()).campaign.organization||"Your campaign"}: your private link`,`Open your private shopping checklist and gift instructions:\n${link}\n\nKeep this link private. If you didn't request it, ignore this message.`);}
   }catch{/* Always generic so a public code cannot reveal a donor account. */}
   return NextResponse.json(generic);
 }

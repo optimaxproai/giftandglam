@@ -1,3 +1,5 @@
+import { mailBrand } from "@/lib/mailBrand";
+import { loadConfig } from "@/lib/campaignView";
 import { getSponsorStore, saveReviewChecklist } from "@/lib/review-sponsorship";
 import { NextResponse } from "next/server";
 import { z } from "zod";
@@ -24,7 +26,7 @@ export async function POST(req: Request) {
     const row = (await store.list()).find((c) => c.id === parsed.data.childId);
     if (sponsor && row) {
       const items = await store.listGiftItems([row.id]);
-      const m = thankYouMail({ sponsorName: sponsor.name, row, items, link: sponsorLink(parsed.data.token) });
+      const m = thankYouMail({brand:mailBrand((await loadConfig()).campaign), sponsorName: sponsor.name, row, items, link: sponsorLink(parsed.data.token) });
       const status = await sendSponsorMail(sponsor.email, m.subject, m.text, m.html);
       if (status !== "sent") console.warn(`[done-shopping] thank-you email not sent (${status}) for angel ${row.angel_code}`);
     }
