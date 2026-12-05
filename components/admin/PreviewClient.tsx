@@ -5,7 +5,7 @@ import { useState } from "react";
 const WIDTHS = [["Desktop", "100%"], ["Tablet", "820px"], ["Phone", "390px"]] as const;
 
 /** The preview window plus the three choices: make it live, keep editing, or throw the draft away. */
-export default function PreviewClient({ changes, savedAt, savedBy, needsCode, intakeChanged }: { changes: string[]; savedAt: string; savedBy: string; needsCode: boolean; intakeChanged: boolean }) {
+export default function PreviewClient({ changes, savedAt, savedBy, needsCode, intakeChanged, blocked = [] }: { blocked?: string[]; changes: string[]; savedAt: string; savedBy: string; needsCode: boolean; intakeChanged: boolean }) {
   const [view, setView] = useState<"tree" | "intake">("tree");
   const [width, setWidth] = useState<string>("100%");
   const [busy, setBusy] = useState(false);
@@ -40,9 +40,10 @@ export default function PreviewClient({ changes, savedAt, savedBy, needsCode, in
         <ul className="list" style={{ paddingLeft: 18, margin: "6px 0" }}>{changes.map((c) => <li key={c}>{c}</li>)}</ul>
         <p className="muted" style={{ fontSize: 13 }}>Draft saved {savedAt ? new Date(savedAt).toLocaleString() : ""}{savedBy ? ` by ${savedBy}` : ""}. The live page has not changed.</p>
         {needsCode && <p className="banner-warn" role="note">These changes include campaign settings that are locked. Enter your settings code on the <Link href="/admin/settings">Settings page</Link>, then come back to make them live.</p>}
+        {blocked.length > 0 && <p className="banner-warn" role="note">Before you can go live: {blocked.join("; ")}. <Link href="/admin/settings">Finish these in the setup guide</Link>.</p>}
         {err && <p className="err" role="alert">{err}</p>}
         <div className="acts" style={{ flexWrap: "wrap" }}>
-          <button type="button" className="btn" disabled={busy || needsCode} onClick={() => act("publish")}>{busy ? "Working…" : "Make this live"}</button>
+          <button type="button" className="btn" disabled={busy || needsCode || blocked.length > 0} onClick={() => act("publish")}>{busy ? "Working…" : "Make this live"}</button>
           <Link className="btn ghost sm" href="/admin/settings">Keep editing</Link>
           <button type="button" className="btn ghost sm" disabled={busy} onClick={() => act("discard_draft")}>Discard draft</button>
         </div>

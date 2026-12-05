@@ -5,7 +5,7 @@ import { settingsUnlocked } from "@/lib/settingsAccess";
 import { getCampaign } from "@/lib/campaign";
 import { forceSettingsSync } from "@/lib/campaign/index";
 import { hasChanges, lockedPartsEqual, publishDraft, saveToDraft, workingCopy } from "@/lib/campaignDraft";
-import { CampaignConfigSchema, PlatformConfigSchema, nextYear, violatesPlatform } from "@/lib/campaignConfig";
+import { CampaignConfigSchema, PlatformConfigSchema, goLiveChecks, nextYear, violatesPlatform } from "@/lib/campaignConfig";
 
 export const dynamic = "force-dynamic";
 
@@ -49,6 +49,10 @@ export async function POST(req: Request) {
     if (!work.draft) return NextResponse.json({ error: "There are no unpublished changes." }, { status: 409 });
     // Changes to the campaign itself need the code, exactly as editing them did. Gifts, sponsor and message changes do not.
     if (!unlocked && !lockedPartsEqual(work.live, work.draft.campaign)) return NextResponse.json({ error: "Enter the settings code to make these changes live." }, { status: 403 });
+    // Going live needs only the essentials (name, gifts-due date, a way to return gifts, the responsibility confirmation).
+    const confirmed = { ...work.draft.campaign, termsAcceptedAt: current.campaign.termsAcceptedAt || work.draft.campaign.termsAcceptedAt };
+    const unmet = goLiveChecks(confirmed, current.platform, { organizers: 0, approvedChildren: 0 }).filter((k) => k.required && !k.ok);
+    if (unmet.length) return NextResponse.json({ error: `Finish these first: ${unmet.map((k) => k.label).join("; ")}.` }, { status: 409 });
     const problem = violatesPlatform(work.draft.campaign, current.platform);
     if (problem) return NextResponse.json({ error: problem }, { status: 400 });
     await publishDraft(store);
