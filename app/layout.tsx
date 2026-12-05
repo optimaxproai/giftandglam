@@ -12,8 +12,8 @@ export async function generateMetadata(): Promise<Metadata> {
   const { campaign } = await loadConfig();
   const w = wordsFor(campaign);
   return {
-    title: campaign.programWord,
-    description: `Choose ${w.aChild.toLowerCase()}, shop their wish list, and ${campaign.heroHeadline.charAt(0).toLowerCase()}${campaign.heroHeadline.slice(1).replace(/\.$/, "")}.`,
+    title: w.original ? "Virtual Angel Tree" : campaign.programWord,
+    description: w.original ? "Choose an angel, shop their wish list, and bless a child this Christmas." : `Choose ${w.aChild.toLowerCase()}, shop their wish list, and ${campaign.heroHeadline.charAt(0).toLowerCase()}${campaign.heroHeadline.slice(1).replace(/\.$/, "")}.`,
     robots: { index: false, follow: false },
   };
 }

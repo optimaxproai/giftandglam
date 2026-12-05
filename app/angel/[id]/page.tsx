@@ -65,7 +65,7 @@ export default async function AngelPage({ params }: { params: { id: string } }) 
           {c.siblings.length > 0 && (
             <div>
               <h3 style={{ marginBottom: 8 }}>{c.firstName} also has siblings on the tree</h3>
-              <p className="muted" style={{ marginBottom: 10, fontSize: ".88rem" }}>Choosing brothers and sisters together means one family opens gifts side by side.</p>
+              <p className="muted" style={{ marginBottom: 10, fontSize: ".88rem" }}>{w.original?"Sponsoring":"Choosing"} brothers and sisters together means one family opens gifts side by side.</p>
               <div className="sibs">
                 {c.siblings.map((s) => (
                   <Link key={s.id} href={`/angel/${s.id}`} className="sib">
@@ -89,7 +89,7 @@ export default async function AngelPage({ params }: { params: { id: string } }) 
           ) : (
             <>
               <h3>{c.firstName} has {w.aGiver.toLowerCase()}</h3>
-              <p className="muted" style={{ margin: "8px 0 14px" }}>Thank you for looking. Another {w.childLc} is waiting for you.</p>
+              <p className="muted" style={{ margin: "8px 0 14px" }}>Thank you for looking. Another {w.childLc} is waiting for you{w.original?" on the tree":""}.</p>
               <Link href="/" className="btn">See available {w.childrenLc}</Link>
             </>
           )}

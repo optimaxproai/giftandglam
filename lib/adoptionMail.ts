@@ -13,7 +13,7 @@ export function adoptionMail(opts: { sponsorName: string; row: ChildRow; all: Ch
   const name = sponsorChildName(row);
   const anon = opts.sponsorName === "Anonymous sponsor" || !opts.sponsorName.trim();
   const first = anon ? null : opts.sponsorName.split(" ")[0];
-  const text = `${anon ? "Hello," : `Hi ${first},`}\n\n${b.christmas ? "Thank you for making Christmas magical!" : "Thank you for making a difference!"}\n\n${sponsorInstructions(c, name, b.w.child)}\n\nOpen your private My ${b.w.children} checklist to mark purchased items and select Done shopping:\n${link}\n\nKeep this private link to yourself. Share only the public campaign message below.\n\n${opts.brand ? `Know someone who’d love to help? ${campaignUrl()}` : campaignShareText()}`;
+  const text = `${anon ? "Hello," : `Hi ${first},`}\n\n${b.christmas ? "Thank you for making Christmas magical!" : "Thank you for making a difference!"}\n\n${sponsorInstructions(c, name, b.w.child)}\n\nOpen your private My ${b.w.children} checklist to mark purchased items and select Done shopping:\n${link}\n\nKeep this private link to yourself. Share only the public campaign message below.\n\n${opts.brand && !b.w.original ? `Know someone who’d love to help? ${campaignUrl()}` : campaignShareText()}`;
   return {
     subject: `${b.brandLabel}: ${name ? `${name}, ` : ""}${c.code}, your gift list`,
     text,
