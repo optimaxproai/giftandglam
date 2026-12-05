@@ -77,6 +77,13 @@ export const CampaignConfigSchema = z.object({
     dropOffHours: text(160),
     dropOffInstructions: text(300),
     minGifts: text(12, 1),
+    /** How gifts get back to the organization: handed in, mailed/shipped (for example bought on Amazon), or either. */
+    returnMethod: z.enum(["dropoff", "mail", "both"]),
+    mailTo: text(160),
+    mailAddress: text(240),
+    /** Last day a package may arrive. Earlier than the gifts-due date so late packages never miss it. */
+    shipBy: day,
+    mailInstructions: text(300),
   }),
   sponsors: z.object({ showOnTree: z.boolean(), maxPerSponsor: z.number().int().min(0).max(500) }),
   messages: z.object({ notifyEmails: z.array(z.string().trim().email().max(200)).max(10) }),
@@ -110,6 +117,11 @@ export const DEFAULT_CAMPAIGN: CampaignConfig = {
     dropOffHours: "M–S 9:00 AM – 7:00 PM",
     dropOffInstructions: "",
     minGifts: "3–4",
+    returnMethod: "both",
+    mailTo: "Oh MyMy Nail & Beauty Bar",
+    mailAddress: "4960 Redan Road, Suite F, Stone Mountain, GA 30088",
+    shipBy: "2026-12-08",
+    mailInstructions: "",
   },
   sponsors: { showOnTree: true, maxPerSponsor: 0 },
   messages: { notifyEmails: [] },
@@ -208,19 +220,45 @@ export function dayLabel(iso: string, long = false): string | null {
   return `${text}${suffix}`; // "December 10th", the way the page has always read
 }
 
-export type GoLiveCheck = { label: string; ok: boolean; hint?: string };
-/** Real checks against the saved settings. Nothing here is a guess: each one is true or false from data. */
+/** The sentence an organizer confirms before going live. Needs a lawyer's review before real customers see it. */
+export const RESPONSIBILITY_TEXT = "I will review the Privacy Policy and Terms of Use with my organization's council, and I accept responsibility for how this campaign collects and uses families' information.";
+
+export type GoLiveCheck = {
+  label: string;
+  ok: boolean;
+  hint?: string;
+  /** Required checks block going live. Recommended ones are nudges only. */
+  required: boolean;
+};
+
+/** Is a way for gifts to come back fully entered? Drop-off needs a place, address and hours; mail needs a ship-to, address and date. */
+export function returnReady(g: CampaignConfig["gifts"]): boolean {
+  const drop = !!(g.dropOffLocation.trim() && g.dropOffAddress.trim() && g.dropOffHours.trim());
+  const mail = !!(g.mailTo.trim() && g.mailAddress.trim() && g.shipBy);
+  return g.returnMethod === "dropoff" ? drop : g.returnMethod === "mail" ? mail : drop && mail;
+}
+
+/**
+ * Real checks against the saved settings. Nothing here is a guess: each one is true or false from data.
+ * Only the essentials are required; everything else is a recommendation, so going live is never held up by nice-to-haves.
+ */
 export function goLiveChecks(c: CampaignConfig, platform: PlatformConfig | null, ctx: { organizers: number; approvedChildren: number }): GoLiveCheck[] {
-  const d = c.dates;
+  void platform;
+  const d = c.dates, g = c.gifts;
+  const returnLabel = g.returnMethod === "mail" ? "Mail-in address and order-by date entered" : g.returnMethod === "both" ? "Drop-off (location, address, hours) and mail-in (address, order-by date) entered" : "Drop-off location, address and hours entered";
   return [
-    { label: "Campaign name, headline and welcome message set", ok: !!(c.name && c.heroHeadline && c.welcome) },
-    { label: "Gifts-due and event dates entered", ok: !!(d.giftsDue && d.eventDay), hint: "Set both under Campaign & dates." },
-    { label: "Drop-off location, address and hours entered", ok: !!(c.gifts.dropOffLocation && c.gifts.dropOffAddress && c.gifts.dropOffHours) },
-    { label: "At least two organizers can sign in", ok: ctx.organizers >= 2, hint: "Organizers are managed in the ANGEL_ADMIN_EMAILS setting." },
-    { label: "At least one child approved and on the tree", ok: ctx.approvedChildren > 0 },
-    { label: "Terms accepted by the owner", ok: platform ? !platform.requireTerms || !!c.termsAcceptedAt : !!c.termsAcceptedAt },
+    { required: true, label: "Campaign name set", ok: !!c.name.trim() },
+    { required: true, label: "Gifts-due date entered", ok: !!d.giftsDue, hint: "Set it under Campaign & dates." },
+    { required: true, label: returnLabel, ok: returnReady(g), hint: "Set it under Gifts & drop-off." },
+    { required: true, label: "Responsibility confirmed (privacy policy and terms)", ok: !!c.termsAcceptedAt, hint: "Tick the box under Children & privacy." },
+    { required: false, label: "Headline and welcome message set", ok: !!(c.heroHeadline && c.welcome) },
+    { required: false, label: "Giveaway day entered", ok: !!d.eventDay },
+    { required: false, label: "At least two organizers can sign in", ok: ctx.organizers >= 2, hint: "So you are never locked out. Organizers are managed in the ANGEL_ADMIN_EMAILS setting." },
+    { required: false, label: "At least one child approved and on the tree", ok: ctx.approvedChildren > 0, hint: "You can go live first and add families after." },
   ];
 }
+/** True when every required check passes. */
+export const readyToGoLive = (checks: GoLiveCheck[]) => checks.filter((k) => k.required).every((k) => k.ok);
 
 /** The same dates one year later, for starting next year's campaign from this one. */
 export function nextYear(c: CampaignConfig): CampaignConfig {

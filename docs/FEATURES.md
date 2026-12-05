@@ -69,7 +69,7 @@ Mockup: https://claude.ai/artifact/VFDyvz3SpSMLWSQaU5pErD (Wizard A, version 3; 
 
 | Phase | Scope | Status |
 |---|---|---|
-| 1 | **Mail-in option** for gifts (see below); **Go Live = essentials only**; drop-off **hours required**; **responsibility checkbox** under Children & privacy and on the last step, recorded with who and when | DECIDED, next to build |
+| 1 | **Mail-in option** for gifts (see below); **Go Live = essentials only**; drop-off **hours required**; **responsibility checkbox** under Children & privacy and on the last step, recorded with who and when | BUILT in PR #45 (review before merging). Publishing is not blocked by the checklist yet; the wizard (Phase 2) will gate **Make my campaign live** on the required items |
 | 2 | **Setup wizard** (Wizard A): 7 steps, "N of 7 done" progress bar, "N missing" panel split Required / Recommended with Fix buttons, autosave indicator, Jump-to select, live preview pane; after go-live the same steps become the Settings hub; **All settings** keeps every current tab reachable | MOCKED |
 | 3 | **Thank-you emails to sponsors**: a Communications toggle that really sends, with a hard per-campaign cap, test-to-me, adopters only, one per sponsor, unsubscribe link, never a child's name. Cap is **separate** from the add-on allowance | DECIDED |
 | 4 | **Communications add-on** (extra cost): email drafts for campaign moments (launch, 20 days, 10 days, last call, thank-you), audience, tone, optional 1–2 sentence direction; Facebook/Instagram/Story captions and template-built graphics (1200×630, 1080×1080, 1080×1920). **Copy and download only; nothing is sent or posted** (sending is a later version). Facts come from campaign data; no child details used | MOCKED |
@@ -78,13 +78,13 @@ Mockup: https://claude.ai/artifact/VFDyvz3SpSMLWSQaU5pErD (Wizard A, version 3; 
 ### Go Live: essentials only (DECIDED)
 Required: campaign name; gifts-due date; a way to get gifts back (drop-off location + address + **hours**, or mail-in address + order-by date, or both); the responsibility confirmation.
 Recommended (never blocks): organization name, giveaway day, logo, own ornament art, a second organizer, first families (import after going live).
-Currently `goLiveChecks` is stricter (two organizers, an approved child, etc.); Phase 1 loosens it.
+Implemented in `goLiveChecks` (each check has `required`) and `readyToGoLive`; `returnReady` validates drop-off/mail fields. Last updated for Phase 1.
 
-### Mail-in gifts (DECIDED, not built)
-Sponsors may buy online (Amazon, Target, Walmart) and ship to the organization. Gifts config gets: return method (drop-off / mail / both), ship-to name, mailing address, order-by date, instructions. Rules: use a staffed address, not a home; sponsors write the **angel code** on the package or gift message, **never the child's name**. Must flow into the tree page text, adoption emails, My Angels, thank-you page and print sheets. (Today only `DRIVE.shipByLabel/shipByLong` constants exist.)
+### Mail-in gifts (BUILT in PR #45)
+Sponsors may buy online (Amazon, Target, Walmart) and ship to the organization. Gifts config gets: return method (drop-off / mail / both), ship-to name, mailing address, order-by date, instructions. Rules: use a staffed address, not a home; sponsors write the **angel code** on the package or gift message, **never the child's name**. Config: `gifts.returnMethod` (`dropoff`/`mail`/`both`, default `both`), `mailTo`, `mailAddress`, `shipBy`, `mailInstructions`. Flows into the tree-page tokens (`{mailto}`, `{ship_by}`), adoption and Done-shopping emails, My Angels, the thank-you page and print sheets via `DRIVE` / `onlineOrderNote()` in `lib/drive.ts`. Drop-off-only campaigns omit the online-ordering text; mail-only omit the drop-off section. A customer's emails never show the original drive's salon phone number (only the default config does).
 
-### Responsibility checkbox (DECIDED, needs lawyer)
-Wording: "I will review the Privacy Policy and Terms of Use with my organization's council, and I accept responsibility for how this campaign collects and uses families' information." Store who and when (like `accept_terms`). Not legal advice; a lawyer must review it and the Terms before real customers.
+### Responsibility checkbox (BUILT in PR #45, needs lawyer)
+Wording: "I will review the Privacy Policy and Terms of Use with my organization's council, and I accept responsibility for how this campaign collects and uses families' information." Shown under Children & privacy and on Go live; stored through `accept_terms` as `termsAcceptedBy/At` (who and when). `RESPONSIBILITY_TEXT` in `lib/campaignConfig.ts`. Not legal advice; a lawyer must review it and the Terms before real customers.
 
 ## 5. Communications rules (DECIDED)
 - Campaign emails: copy-only in this version. Send-from-the-app is the next version.
