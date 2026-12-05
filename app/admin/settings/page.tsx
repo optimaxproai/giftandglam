@@ -3,7 +3,7 @@ import CampaignSettings from "@/components/admin/CampaignSettings";
 import { SettingsLockInline, SettingsUnlockedInline } from "@/components/admin/SettingsLock";
 import { adminEmails, platformUser, requireAdmin } from "@/lib/auth";
 import { getCampaign } from "@/lib/campaign";
-import { goLiveChecks } from "@/lib/campaignConfig";
+import { goLiveChecks, readyToGoLive } from "@/lib/campaignConfig";
 import { hasChanges, workingCopy } from "@/lib/campaignDraft";
 import { settingsUnlocked } from "@/lib/settingsAccess";
 import { isLockedTab, isTab } from "@/lib/settingsTabs";
@@ -27,7 +27,7 @@ export default async function SettingsPage({ searchParams }: { searchParams?: { 
         <div><h2>Settings</h2><p className="muted">Signed in as {user.email}.</p></div>
         {unlocked ? <SettingsUnlockedInline /> : <SettingsLockInline hasCode={!!lock} />}
       </div>
-      <CampaignSettings unlocked={unlocked} initialTab={!unlocked && isLockedTab(wanted) ? "gifts" : wanted} hasDraft={!!work.draft && hasChanges(work.live, work.campaign)} initialCampaign={work.campaign} initialPlatform={isPlatform ? cfg.platform : null} ctx={ctx} checks={goLiveChecks(work.campaign, cfg.platform, { organizers: ctx.organizers.length, approvedChildren: ctx.approvedChildren })} />
+      <CampaignSettings unlocked={unlocked} initialTab={!unlocked && isLockedTab(wanted) ? "gifts" : wanted} hasDraft={!!work.draft && hasChanges(work.live, work.campaign)} initialCampaign={work.campaign} initialPlatform={isPlatform ? cfg.platform : null} ctx={ctx} initialMode={searchParams?.tab || readyToGoLive(goLiveChecks(work.campaign, cfg.platform, { organizers: ctx.organizers.length, approvedChildren: ctx.approvedChildren })) ? "all" : "wizard"} />
     </SiteShell>
   );
 }

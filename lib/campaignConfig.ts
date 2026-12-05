@@ -229,6 +229,8 @@ export type GoLiveCheck = {
   hint?: string;
   /** Required checks block going live. Recommended ones are nudges only. */
   required: boolean;
+  /** Where "Fix" goes: a wizard step, a Settings tab, or another page. */
+  fix: { step?: number; tab?: import("./settingsTabs").Tab; href?: string };
 };
 
 /** Is a way for gifts to come back fully entered? Drop-off needs a place, address and hours; mail needs a ship-to, address and date. */
@@ -247,14 +249,17 @@ export function goLiveChecks(c: CampaignConfig, platform: PlatformConfig | null,
   const d = c.dates, g = c.gifts;
   const returnLabel = g.returnMethod === "mail" ? "Mail-in address and order-by date entered" : g.returnMethod === "both" ? "Drop-off (location, address, hours) and mail-in (address, order-by date) entered" : "Drop-off location, address and hours entered";
   return [
-    { required: true, label: "Campaign name set", ok: !!c.name.trim() },
-    { required: true, label: "Gifts-due date entered", ok: !!d.giftsDue, hint: "Set it under Campaign & dates." },
-    { required: true, label: returnLabel, ok: returnReady(g), hint: "Set it under Gifts & drop-off." },
-    { required: true, label: "Responsibility confirmed (privacy policy and terms)", ok: !!c.termsAcceptedAt, hint: "Tick the box under Children & privacy." },
-    { required: false, label: "Headline and welcome message set", ok: !!(c.heroHeadline && c.welcome) },
-    { required: false, label: "Giveaway day entered", ok: !!d.eventDay },
-    { required: false, label: "At least two organizers can sign in", ok: ctx.organizers >= 2, hint: "So you are never locked out. Organizers are managed in the ANGEL_ADMIN_EMAILS setting." },
-    { required: false, label: "At least one child approved and on the tree", ok: ctx.approvedChildren > 0, hint: "You can go live first and add families after." },
+    { required: true, label: "Campaign name set", ok: !!c.name.trim(), fix: { step: 0 } },
+    { required: true, label: "Gifts-due date entered", ok: !!d.giftsDue, hint: "Set it under Dates & gifts back.", fix: { step: 1 } },
+    { required: true, label: returnLabel, ok: returnReady(g), hint: "Set it under Dates & gifts back.", fix: { step: 1 } },
+    { required: true, label: "Responsibility confirmed (privacy policy and terms)", ok: !!c.termsAcceptedAt, hint: "Tick the box on the last step.", fix: { step: 6 } },
+    { required: false, label: "Your organization's name entered", ok: !!c.organization.trim(), fix: { step: 0 } },
+    { required: false, label: "Headline and welcome message set", ok: !!(c.heroHeadline && c.welcome), fix: { step: 0 } },
+    { required: false, label: "Giveaway day entered", ok: !!d.eventDay, fix: { step: 1 } },
+    { required: false, label: "Your logo added", ok: c.design.logo > 0, fix: { step: 3 } },
+    { required: false, label: "Your own ornament artwork added", ok: c.design.ornament > 0, fix: { step: 3 } },
+    { required: false, label: "At least two organizers can sign in", ok: ctx.organizers >= 2, hint: "So you are never locked out.", fix: { tab: "team" } },
+    { required: false, label: "At least one child approved and on the tree", ok: ctx.approvedChildren > 0, hint: "You can go live first and add families after.", fix: { href: "/admin/households" } },
   ];
 }
 /** True when every required check passes. */

@@ -3,6 +3,7 @@ import { SiteShell } from "@/components/Festive";
 import PreviewClient from "@/components/admin/PreviewClient";
 import { requireAdmin } from "@/lib/auth";
 import { getCampaign } from "@/lib/campaign";
+import { goLiveChecks } from "@/lib/campaignConfig";
 import { describeChanges, hasChanges, lockedPartsEqual, workingCopy } from "@/lib/campaignDraft";
 import { settingsUnlocked } from "@/lib/settingsAccess";
 
@@ -14,6 +15,8 @@ export default async function PreviewPage() {
   const { store } = await getCampaign();
   const [{ live, draft }, unlocked] = await Promise.all([workingCopy(store), settingsUnlocked()]);
   const changed = draft && hasChanges(live, draft.campaign) ? draft : null;
+  const cfg = await store.getConfig();
+  const blocked = changed ? goLiveChecks({ ...changed.campaign, termsAcceptedAt: cfg.campaign.termsAcceptedAt || changed.campaign.termsAcceptedAt }, cfg.platform, { organizers: 0, approvedChildren: 0 }).filter((k) => k.required && !k.ok).map((k) => k.label) : [];
   return (
     <SiteShell admin>
       <div className="page-h">
@@ -25,6 +28,7 @@ export default async function PreviewPage() {
           changes={describeChanges(live, changed.campaign)}
           savedAt={changed.savedAt}
           savedBy={changed.savedBy}
+          blocked={blocked}
           needsCode={!unlocked && !lockedPartsEqual(live, changed.campaign)}
           intakeChanged={describeChanges(live, changed.campaign).includes("Intake form questions")}
         />
