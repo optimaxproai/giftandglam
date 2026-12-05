@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import type { Tab } from "@/lib/settingsTabs";
+import { isLockedTab, type Tab } from "@/lib/settingsTabs";
 import TreePageTab from "./settings/TreePageTab";
 import IntakeTab from "./settings/IntakeTab";
 import DesignTab from "./settings/DesignTab";
@@ -30,12 +30,13 @@ export function MotifIcon({ id, size = 28 }: { id: MotifId; size?: number }) {
   }
 }
 
-export default function CampaignSettings({ initialCampaign, initialPlatform, ctx, checks, initialTab = "campaign" }: { initialCampaign: CampaignConfig; initialPlatform: PlatformConfig | null; ctx: SettingsContext; checks: GoLiveCheck[]; initialTab?: Tab }) {
+export default function CampaignSettings({ initialCampaign, initialPlatform, ctx, checks, initialTab = "campaign", unlocked = true }: { initialCampaign: CampaignConfig; initialPlatform: PlatformConfig | null; ctx: SettingsContext; checks: GoLiveCheck[]; initialTab?: Tab; unlocked?: boolean }) {
   const router = useRouter();
   const [tab, setTab] = useState<Tab>(initialTab === "platform" && !initialPlatform ? "campaign" : initialTab);
   const [c, setC] = useState(initialCampaign);
   const [p, setP] = useState<PlatformConfig | null>(initialPlatform ? resolvePlatform(initialPlatform) : null);
   const [busy, setBusy] = useState(false);
+  if (!unlocked && isLockedTab(tab)) setTab("gifts");
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [dirty, setDirty] = useState(false);
   const allowed = allowedChoices(p ?? resolvePlatform(null));
@@ -76,7 +77,8 @@ export default function CampaignSettings({ initialCampaign, initialPlatform, ctx
   }
 
   const pal = paletteFor(c.palette);
-  const tabs: [Tab, string][] = [["campaign", "Campaign & dates"], ["look", "Look & wording"], ["design", "Design & artwork"], ["treepage", "The Tree page"], ["intake", "Intake form"], ["gifts", "Gifts & drop-off"], ["sponsors", "Sponsors & messages"], ["safety", "Children & privacy"], ["team", "Team"], ["account", "Account & sign-in"], ["golive", "Go live"], ...(p ? [["platform", "Platform (OptiMaxProAI only)"] as [Tab, string]] : [])];
+  const allTabs: [Tab, string][] = [["campaign", "Campaign & dates"], ["look", "Look & wording"], ["design", "Design & artwork"], ["treepage", "The Tree page"], ["intake", "Intake form"], ["gifts", "Gifts & drop-off"], ["sponsors", "Sponsors & messages"], ["safety", "Children & privacy"], ["team", "Team"], ["account", "Account & sign-in"], ["golive", "Go live"], ...(p ? [["platform", "Platform (OptiMaxProAI only)"] as [Tab, string]] : [])];
+  const tabs = allTabs.filter(([id]) => unlocked || !isLockedTab(id));
 
   return (
     <>
