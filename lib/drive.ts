@@ -1,3 +1,4 @@
+import { wordsFor } from "./words";
 import { DEFAULT_CAMPAIGN, dayLabel } from "./campaignConfig";
 /** The drive's real dates (from the event flyers). Edit here once per year. */
 export const DRIVE = {
@@ -54,7 +55,7 @@ export function driveFor(c: import("./campaignConfig").CampaignConfig) {
   if (JSON.stringify(g) !== JSON.stringify(DEFAULT_CAMPAIGN.gifts)) {
     out.dropOffInline = [g.dropOffLocation, g.dropOffAddress].filter(Boolean).join(", ");
     out.dropOffHours = g.dropOffHours;
-    out.giftSuggestion = `Sponsoring means you’re providing that child’s ${c.tradition === "none" ? "gifts" : "celebration"}. Buy as much as you’d like, with a minimum of ${g.minGifts} gifts from their list: their needs first, then their wishes.`;
+    out.giftSuggestion = `Choosing ${wordsFor(c).aChild.toLowerCase()} means you’re providing their ${c.tradition === "none" ? "gifts" : "celebration"}. Buy as much as you’d like, with a minimum of ${g.minGifts} gifts from their list: their needs first, then their wishes.`;
   }
   return out;
 }
@@ -85,6 +86,10 @@ export function applyCampaignToDrive(c: import("./campaignConfig").CampaignConfi
   DRIVE.shipByLabel = dayLabel(g.shipBy, false) ?? "";
   DRIVE.shipByLong = dayLabel(g.shipBy, true) ?? "";
   DRIVE.shipByNumeric = numericDay(g.shipBy);
+  // The gift wording follows the organization's own words even when the drop-off details were left as they were.
+  if (c.childWord !== DEFAULT_CAMPAIGN.childWord || c.tradition !== DEFAULT_CAMPAIGN.tradition || g.minGifts !== gd.minGifts) {
+    DRIVE.giftSuggestion = `Choosing ${wordsFor(c).aChild.toLowerCase()} means you’re providing their ${c.tradition === "none" ? "gifts" : "celebration"}. Buy as much as you’d like, with a minimum of ${g.minGifts} gifts from their list: their needs first, then their wishes.`;
+  }
   dropOffOverridden = JSON.stringify(g) !== JSON.stringify(gd);
   if (!dropOffOverridden) return;
   DRIVE.dropOffAddress = g.dropOffAddress;
@@ -93,7 +98,7 @@ export function applyCampaignToDrive(c: import("./campaignConfig").CampaignConfi
   DRIVE.dropOffHours = g.dropOffHours;
   DRIVE.dropOffInline = [g.dropOffLocation, g.dropOffAddress].filter(Boolean).join(", ");
   DRIVE.dropOffPending = [g.dropOffLocation, g.dropOffAddress, g.dropOffHours ? `Hours: ${g.dropOffHours}` : "", g.dropOffInstructions].filter(Boolean).join("\n");
-  DRIVE.giftSuggestion = `Sponsoring means you’re providing that child’s ${c.tradition === "none" ? "gifts" : "celebration"}. Buy as much as you’d like, with a minimum of ${g.minGifts} gifts from their list: their needs first, then their wishes.`;
+  DRIVE.giftSuggestion = `Choosing ${wordsFor(c).aChild.toLowerCase()} means you’re providing their ${c.tradition === "none" ? "gifts" : "celebration"}. Buy as much as you’d like, with a minimum of ${g.minGifts} gifts from their list: their needs first, then their wishes.`;
 }
 
 let dropOffOverridden = false;

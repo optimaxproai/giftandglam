@@ -8,6 +8,8 @@ import { Ornament } from "@/components/Ornament";
 import ClaimForm from "@/components/ClaimForm";
 import { toPublic, onTree } from "@/lib/child";
 import { DRIVE } from "@/lib/drive";
+import { loadConfig } from "@/lib/campaignView";
+import { wordsFor, takenLabel } from "@/lib/words";
 import { sponsorSession } from "@/lib/sponsor-session";
 
 export const dynamic = "force-dynamic";
@@ -22,6 +24,8 @@ function List({ title, items }: { title: string; items: string[] }) {
 }
 
 export default async function AngelPage({ params }: { params: { id: string } }) {
+  const { campaign: cfg } = await loadConfig();
+  const w = wordsFor(cfg);
   const store = await getSponsorStore();
   const all = await store.list();
   const row = all.find((c) => c.id === params.id && onTree(c));
@@ -39,7 +43,7 @@ export default async function AngelPage({ params }: { params: { id: string } }) 
           <div style={{ display: "flex", gap: 18, alignItems: "center", flexWrap: "wrap" }}>
             <Ornament id={c.id} name="★" photo={false} big />
             <div>
-              <span className="no">Angel</span>
+              <span className="no">{w.child}</span>
               <h2 className="numeric-text" style={{ fontSize: "2.6rem", color: "var(--pine)" }}>{c.firstName}</h2>
               <p className="muted">{[c.age != null ? ageText(c.age, c.ageMonths) : "", c.gender || ""].filter(Boolean).join(" · ")}</p>
             </div>
@@ -61,13 +65,13 @@ export default async function AngelPage({ params }: { params: { id: string } }) 
           {c.siblings.length > 0 && (
             <div>
               <h3 style={{ marginBottom: 8 }}>{c.firstName} also has siblings on the tree</h3>
-              <p className="muted" style={{ marginBottom: 10, fontSize: ".88rem" }}>Sponsoring brothers and sisters together means one family opens gifts side by side.</p>
+              <p className="muted" style={{ marginBottom: 10, fontSize: ".88rem" }}>Choosing brothers and sisters together means one family opens gifts side by side.</p>
               <div className="sibs">
                 {c.siblings.map((s) => (
                   <Link key={s.id} href={`/angel/${s.id}`} className="sib">
                     <Ornament id={s.id} name="★" photo={false} />
                     <div style={{ flex: 1 }}><b>{s.firstName}</b> <span className="muted">{s.age != null ? `· ${ageShort(s.age, s.ageMonths)}` : ""}</span></div>
-                    <span className={`pill ${s.available ? "available" : "claimed"}`}>{s.available ? "Available" : "Sponsored"}</span>
+                    <span className={`pill ${s.available ? "available" : "claimed"}`}>{s.available ? "Available" : takenLabel(w)}</span>
                   </Link>
                 ))}
               </div>
@@ -80,13 +84,13 @@ export default async function AngelPage({ params }: { params: { id: string } }) 
               <div className="ribbon" />
               <h3 style={{ marginBottom: 6 }}>Adopt {c.firstName}</h3>
               <p className="muted" style={{ marginBottom: 14, fontSize: ".88rem" }}>Return the gifts unwrapped by {DRIVE.returnByLabel}. The giveaway is {DRIVE.giveawayLabel}.</p>
-              <ClaimForm child={c} hasSponsorSession={hasSponsorSession} />
+              <ClaimForm child={c} hasSponsorSession={hasSponsorSession} words={w} />
             </>
           ) : (
             <>
-              <h3>{c.firstName} has a sponsor</h3>
-              <p className="muted" style={{ margin: "8px 0 14px" }}>Thank you for looking. Another angel is waiting for you on the tree.</p>
-              <Link href="/" className="btn">See available angels</Link>
+              <h3>{c.firstName} has {w.aGiver.toLowerCase()}</h3>
+              <p className="muted" style={{ margin: "8px 0 14px" }}>Thank you for looking. Another {w.childLc} is waiting for you.</p>
+              <Link href="/" className="btn">See available {w.childrenLc}</Link>
             </>
           )}
         </div>

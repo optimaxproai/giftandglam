@@ -9,6 +9,8 @@ import { sendSponsorMail, sponsorInstructions, sponsorLink } from "@/lib/sponsor
 import { toPublic, sponsorChildName } from "@/lib/child";
 import {demoMode} from "@/lib/demo";
 import {adoptionMail} from "@/lib/adoptionMail";
+import {mailBrand} from "@/lib/mailBrand";
+import {loadConfig} from "@/lib/campaignView";
 import {adoptionNotice,notifyRecipients} from "@/lib/adoptionNotice";
 import {campaignShareText} from "@/lib/campaignShare";
 
@@ -37,7 +39,7 @@ export async function POST(req: Request) {
   try {
     const session=sponsorSession();
     const saved = session ? await store.sponsorByToken(session) : null;
-    if(b.reuseSponsor===true&&!saved)return NextResponse.json({error:"Your sponsor session expired. Uncheck the saved-contact option or recover your private My Angels link.",code:"session"},{status:403});
+    if(b.reuseSponsor===true&&!saved)return NextResponse.json({error:"Your session expired. Uncheck the saved-contact option or recover your private link.",code:"session"},{status:403});
     const sameSponsor = b.reuseSponsor !== true && saved?.email.trim().toLowerCase() === b.email.toLowerCase()
       ? saved : null;
     const contact = b.reuseSponsor === true ? saved! : {
@@ -59,7 +61,7 @@ export async function POST(req: Request) {
     let emailStatus:"sent"|"unavailable"|"demo"=demoMode()?"demo":"unavailable";
     try {
       const all=await store.list(),row=all.find(c=>c.id===b.childId),link=sponsorLink(token);
-      if(row&&link){const m=adoptionMail({sponsorName:contact.name,row,all,link});emailStatus=await sendSponsorMail(contact.email,m.subject,m.text,m.html);}
+      if(row&&link){const m=adoptionMail({brand:mailBrand((await loadConfig()).campaign),sponsorName:contact.name,row,all,link});emailStatus=await sendSponsorMail(contact.email,m.subject,m.text,m.html);}
     } catch { /* claim already succeeded; never turn an email failure into a failed claim */ }
     // Tell the organizers every time an angel is adopted. Never blocks or fails the adoption.
     try {
@@ -80,7 +82,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Someone just adopted this angel. Please pick another.", code: "unavailable" }, { status: 409 });
     }
     if (e instanceof CampaignError && e.code === "session") {
-      return NextResponse.json({ error: "This email already has a sponsor account. Open your private My Angels link and choose Adopt Another Angel, or request a new link below.", code: "session" }, { status: 403 });
+      return NextResponse.json({ error: "This email already has an account here. Open your private link and choose another one, or request a new link below.", code: "session" }, { status: 403 });
     }
     return NextResponse.json({ error: "We couldn't save that. Please try again." }, { status: 500 });
   }

@@ -3,8 +3,9 @@ import type { GiftItem } from "./giftItems";
 import { giftLabel } from "./giftItems";
 import { onTree, sponsorChildName } from "./child";
 import { DRIVE, onlineOrderNote } from "./drive";
-import { CAMPAIGN_URL } from "./campaignShare";
+import { campaignUrl } from "./campaignShare";
 import { organizerEmail } from "./sponsorMail";
+import { LEGACY_BRAND, type MailBrand } from "./mailBrand";
 
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const GREEN = "#14573a", RED = "#b01c3a", GOLD = "#e6b440", CREAM = "#fff8ec";
@@ -26,22 +27,23 @@ export const isOpen = (g: GiftItem) => g.active && g.purchase_source === null &&
  * Sent once to the donor when they press Done shopping (the angel moves claimed -> purchased exactly once).
  * Only the child's first name (private to the sponsor) and the gifts the donor checked. The "story" is generic: no family details.
  */
-export function thankYouMail(opts: { sponsorName: string; row: ChildRow; items: GiftItem[]; link?: string | null }) {
+export function thankYouMail(opts: { sponsorName: string; row: ChildRow; items: GiftItem[]; link?: string | null; brand?: MailBrand }) {
   const { row } = opts;
+  const b = opts.brand ?? LEGACY_BRAND, w = b.w;
   const code = row.angel_code || "";
   const name = sponsorChildName(row);
   const anon = opts.sponsorName === "Anonymous sponsor" || !opts.sponsorName.trim();
   const first = anon ? "" : opts.sponsorName.trim().split(" ")[0];
   const mine = boughtBySponsor(opts.items, row.id);
   const labels = mine.map((g) => giftLabel(g));
-  const forWhom = name || "your angel";
-  const subject = `${first ? `${first}, thank` : "Thank"} you for making Christmas for ${forWhom} ✨`;
+  const forWhom = name || `your ${w.childLc}`;
+  const subject = `${first ? `${first}, thank` : "Thank"} you for ${b.christmas ? "making Christmas for" : "helping"} ${forWhom} ✨`;
   const ship = onlineOrderNote();
   const left = opts.items.some((g) => g.child_id === row.id && isOpen(g));
 
-  const intro = `You’re done shopping, and a child in our community is going to wake up on Christmas morning to gifts picked out just for them. We can’t thank you enough. 🎁`;
+  const intro = `You’re done shopping, and a child in our community is going to ${b.christmas ? "wake up on Christmas morning to" : "receive"} gifts picked out just for them. We can’t thank you enough. 🎁`;
   const why = [
-    "Behind every angel on our tree is a family doing their very best. For many, the extras that make Christmas feel like Christmas are the first thing to go when money is tight.",
+    `Behind every ${w.childLc} here is a family doing their very best. For many, the extras that make ${b.christmas ? "Christmas feel like Christmas" : "a hard season feel lighter"} are the first thing to go when money is tight.`,
     "Your gifts say something no wrapped box can say on its own: you are seen, you are thought of, and you matter. A child gets to unwrap something special, and a parent gets to watch it happen.",
     "That’s the gift behind the gift, and you gave it.",
   ];
@@ -58,8 +60,8 @@ export function thankYouMail(opts: { sponsorName: string; row: ChildRow; items: 
     labels.length ? "" : "", "WHY YOUR GIFT MATTERS", ...why.flatMap((p) => [p, ""]),
     leftNote, leftNote ? "" : "",
     "WHAT HAPPENS NEXT", dropOff, "", mailOnly ? "" : ship, "", giveaway, "",
-    opts.link ? `Your private My Angels page: ${opts.link}` : "",
-    "", "With a full heart,", "Paradigm & Oh MyMy’s Gift & Glam", "10th Annual Holiday Giving Celebration",
+    opts.link ? `Your private My ${w.children} page: ${opts.link}` : "",
+    "", "With a full heart,", b.org, b.tagline,
   ].filter((l, i, a) => l !== "" || (i > 0 && a[i - 1] !== "")).join("\n");
 
   const card = (title: string, body: string, pad = "0 28px 16px") => `<tr><td style="padding:${pad}"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#ffffff;border:1px solid #ecd9a8;border-radius:14px"><tr><td style="padding:16px 18px;font:15px/1.55 ${SANS};color:#1d2623"><div style="font:700 12px ${SANS};letter-spacing:.14em;text-transform:uppercase;color:${RED};margin-bottom:6px">${title}</div>${body}</td></tr></table></td></tr>`;
@@ -68,17 +70,17 @@ export function thankYouMail(opts: { sponsorName: string; row: ChildRow; items: 
   const html = `<!doctype html><html><body style="margin:0;padding:0;background:#f3ead7"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3ead7"><tr><td align="center" style="padding:18px 10px">
 <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background:${CREAM};border-radius:18px;overflow:hidden">
 <tr><td style="background:${GREEN};padding:28px 28px 20px;text-align:center"><div style="color:${GOLD};font:16px ${SANS};letter-spacing:.3em">${snow}</div>
-<div style="font:700 30px/1.15 ${SERIF};color:#ffffff;margin-top:10px">You made Christmas bright${first ? `,<br>${esc(first)}` : ""}.</div>
-<div style="font:italic 15px ${SERIF};color:#d8efe2;margin-top:8px">Paradigm &amp; Oh MyMy’s Gift &amp; Glam</div></td></tr>
+<div style="font:700 30px/1.15 ${SERIF};color:#ffffff;margin-top:10px">You made ${b.christmas ? "Christmas" : "their day"} bright${first ? `,<br>${esc(first)}` : ""}.</div>
+<div style="font:italic 15px ${SERIF};color:#d8efe2;margin-top:8px">${esc(b.org)}</div></td></tr>
 <tr><td style="background:${RED};height:6px;font-size:0;line-height:0">&nbsp;</td></tr>
 <tr><td style="padding:24px 28px 14px;font:16px/1.6 ${SANS};color:#1d2623">${first ? `Hi ${esc(first)},` : "Hello,"}<br><br>${esc(intro)}</td></tr>
 ${gifts}
 <tr><td style="padding:2px 28px 16px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#ffffff;border:1px solid #ecd9a8;border-left:5px solid ${GOLD};border-radius:14px"><tr><td style="padding:18px 20px"><div style="font:700 12px ${SANS};letter-spacing:.14em;text-transform:uppercase;color:${RED};margin-bottom:8px">Why your gift matters</div>${why.map((p, i) => `<p style="margin:0 0 10px;font:italic 17px/1.6 ${SERIF};color:#2a3430">${i === 1 ? esc(p).replace("you are seen, you are thought of, and you matter.", "<b>you are seen, you are thought of, and you matter.</b>") : esc(p)}</p>`).join("")}</td></tr></table></td></tr>
 ${leftNote ? `<tr><td style="padding:0 28px 14px;font:15px/1.55 ${SANS};color:#4a5752">${esc(leftNote)}</td></tr>` : ""}
 ${card("What happens next", mailOnly ? `Ship your gifts to arrive by <b>${esc(DRIVE.shipByLong || DRIVE.returnByLong)}</b>, with <b>${esc(code)}</b> on the package or in the gift note (never the child’s name):<br><b>${esc(DRIVE.mailTo)}</b> · ${esc(DRIVE.mailAddress)}<br><br>The gift giveaway is <b>${esc(DRIVE.giveawayLong)}</b>. If anything changes, just reply to this email or write <a href="mailto:${organizerEmail}" style="color:${GREEN}">${organizerEmail}</a>.` : `Bring your gifts, <b>unwrapped</b>, by <b>${esc(DRIVE.returnByLong)}</b> with <b>${esc(code)}</b> on every bag:<br><b>${esc(DRIVE.dropOffName)}</b> · ${esc(DRIVE.dropOffAddress)}${DRIVE.dropOffPhone ? ` · ${esc(DRIVE.dropOffPhone)}` : ""}<br>Hours: ${esc(DRIVE.dropOffHours)}${ship ? `<br><br>${esc(ship)}` : ""}<br><br>The gift giveaway is <b>${esc(DRIVE.giveawayLong)}</b>. If anything changes, just reply to this email or write <a href="mailto:${organizerEmail}" style="color:${GREEN}">${organizerEmail}</a>.`)}
-${opts.link ? `<tr><td align="center" style="padding:2px 28px 16px"><a href="${esc(opts.link)}" style="display:inline-block;background:${GOLD};color:#2d2200;font:800 15px ${SANS};text-decoration:none;padding:12px 24px;border-radius:99px">Open My Angels</a></td></tr>` : ""}
-<tr><td style="padding:2px 28px 22px;font:16px/1.6 ${SANS};color:#1d2623">With a full heart,<br><b style="font-family:${SERIF};color:${GREEN};font-size:18px">Paradigm &amp; Oh MyMy’s Gift &amp; Glam</b><br><span style="color:#5b6762;font-size:14px">10th Annual Holiday Giving Celebration</span></td></tr>
-<tr><td style="background:${GREEN};padding:16px 28px;text-align:center;font:13px/1.5 ${SANS};color:#d8efe2">Know someone who’d love to help? <a href="${CAMPAIGN_URL}" style="color:${GOLD};font-weight:700">Share the angel tree</a><div style="color:${GOLD};margin-top:6px;letter-spacing:.3em">${snow}</div></td></tr>
+${opts.link ? `<tr><td align="center" style="padding:2px 28px 16px"><a href="${esc(opts.link)}" style="display:inline-block;background:${GOLD};color:#2d2200;font:800 15px ${SANS};text-decoration:none;padding:12px 24px;border-radius:99px">Open My ${esc(w.children)}</a></td></tr>` : ""}
+<tr><td style="padding:2px 28px 22px;font:16px/1.6 ${SANS};color:#1d2623">With a full heart,<br><b style="font-family:${SERIF};color:${GREEN};font-size:18px">${esc(b.org)}</b><br><span style="color:#5b6762;font-size:14px">${esc(b.tagline)}</span></td></tr>
+<tr><td style="background:${GREEN};padding:16px 28px;text-align:center;font:13px/1.5 ${SANS};color:#d8efe2">Know someone who’d love to help? <a href="${campaignUrl()}" style="color:${GOLD};font-weight:700">Share the ${esc(w.program.toLowerCase())}</a><div style="color:${GOLD};margin-top:6px;letter-spacing:.3em">${snow}</div></td></tr>
 </table></td></tr></table></body></html>`;
   return { subject, text, html };
 }

@@ -4,6 +4,7 @@ import { driveFor } from "@/lib/drive";
 import { workingCopy } from "@/lib/campaignDraft";
 import { fillTokens, type PageConfig } from "@/lib/campaignPage";
 import { activeFields } from "@/lib/intake";
+import { wordsFor, type Words } from "@/lib/words";
 
 /** The saved settings, or the 2026 defaults if the database can't be reached, so a public page never fails over settings. */
 export async function loadConfig(opts?: { draft?: boolean }): Promise<{ campaign: CampaignConfig; platform: PlatformConfig }> {
@@ -20,7 +21,9 @@ export async function loadConfig(opts?: { draft?: boolean }): Promise<{ campaign
 const article = (w: string) => (/^[aeiou]/i.test(w) ? "an" : "a");
 export function tokenVars(c: CampaignConfig): Record<string, string> {
   const d = driveFor(c);
+  const w = wordsFor(c);
   return {
+    children: w.children, children_lc: w.childrenLc, giver: w.giver, giver_lc: w.giverLc, givers: w.givers, givers_lc: w.giversLc, a_giver: w.aGiver, program: w.program,
     child: c.childWord, child_lc: c.childWord.toLowerCase(), a_child: `${article(c.childWord)} ${c.childWord}`, a_child_lc: `${article(c.childWord)} ${c.childWord.toLowerCase()}`,
     due: dayLabel(c.dates.giftsDue) ?? d.returnByLabel, due_long: dayLabel(c.dates.giftsDue, true) ?? d.returnByLong,
     event: dayLabel(c.dates.eventDay) ?? d.giveawayLabel, event_long: dayLabel(c.dates.eventDay, true) ?? d.giveawayLong,
@@ -30,7 +33,7 @@ export function tokenVars(c: CampaignConfig): Record<string, string> {
 
 /** What the public tree needs from the settings. Plain data, safe to hand to a client component. */
 export type TreeWording = {
-  headline: string; childWord: string; ctaWord: string; motif: string;
+  words: Words; headline: string; childWord: string; ctaWord: string; motif: string;
   dueShort: string; dueLong: string; eventShort: string; eventLong: string;
   dropOff: string; hours: string; giftSuggestion: string;
   /** True in the organizer's preview: the page looks and clicks like the real one, but nobody can adopt from it. */
@@ -54,7 +57,7 @@ export function treeWording(c: CampaignConfig, opts?: { draft?: boolean }): Tree
     steps: p.steps.map((s) => ({ title: f(s.title), note: f(s.note) })), giftMessages: p.giftMessages.map(f).filter(Boolean),
   };
   return {
-    headline: c.heroHeadline, childWord: c.childWord, ctaWord: c.ctaWord, motif: c.motif,
+    words: wordsFor(c), headline: c.heroHeadline, childWord: c.childWord, ctaWord: c.ctaWord, motif: c.motif,
     dueShort: v.due, dueLong: v.due_long, eventShort: v.event, eventLong: v.event_long, dropOff: v.dropoff, hours: v.hours, giftSuggestion: driveFor(c).giftSuggestion, preview: !!opts?.draft,
     page, show: p.show,
     ornamentUrl: asset("ornament", c.design.ornament), sceneUrl: asset("scene", c.design.scene), logoUrl: asset("logo", c.design.logo), bannerUrl: asset("banner", c.design.banner),

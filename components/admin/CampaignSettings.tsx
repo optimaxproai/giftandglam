@@ -228,6 +228,7 @@ export default function CampaignSettings({ initialCampaign, initialPlatform, ctx
             <div className="two aligned-fields">
               <label className="field"><span className="lbl">A child on the tree is called</span><input value={c.childWord} maxLength={24} onChange={(e) => set("childWord", e.target.value)} /></label>
               <label className="field"><span className="lbl">The sponsor is called</span><input value={c.sponsorWord} maxLength={24} onChange={(e) => set("sponsorWord", e.target.value)} /></label>
+              <label className="field"><span className="lbl">The campaign is called</span><input value={c.programWord} maxLength={40} onChange={(e) => set("programWord", e.target.value)} placeholder="Giving Tree, Angel Tree, Launch Fund" /></label>
               <label className="field"><span className="lbl">The main button says</span><input value={c.ctaWord} maxLength={40} onChange={(e) => set("ctaWord", e.target.value)} /></label>
             </div>
           </section>
