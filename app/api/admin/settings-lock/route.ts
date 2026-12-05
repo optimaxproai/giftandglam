@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { adminUser, platformUser } from "@/lib/auth";
+import { platformUser, staffUser } from "@/lib/auth";
 import { getCampaign } from "@/lib/campaign";
 import { settingsUnlocked } from "@/lib/settingsAccess";
 import { CODE_MIN, LOCK_COOKIE, clearMisses, codeMatches, makeLock, noteMiss, tooManyTries, unlockToken } from "@/lib/settingsLock";
@@ -17,7 +17,7 @@ const cookieOpts = (maxAge: number) => ({ httpOnly: true, sameSite: "strict" as 
 
 /** Unlock, create/change the code, or lock again. Only signed-in organizers reach it; the code itself is never stored in plain text. */
 export async function POST(req: Request) {
-  const user = await adminUser();
+  const user = await staffUser("config");
   if (!user) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
   const parsed = Body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message || "Invalid request." }, { status: 400 });

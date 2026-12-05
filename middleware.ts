@@ -2,6 +2,7 @@ import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { reviewMode } from "@/lib/mode";
 import { isAdminUser, isWriteMethod, parseAdminEmails, sameOrigin } from "@/lib/adminAccess";
+import { assistantPathPossible } from "@/lib/roles";
 
 /** Admin pages that must stay reachable without a session. */
 const PUBLIC_ADMIN = new Set(["/admin/login", "/admin/reset"]);
@@ -42,7 +43,17 @@ export async function middleware(req: NextRequest) {
   const { data } = await sb.auth.getUser();
   // Second lock on the back end. Every admin page and route also checks for itself; this stops a forgotten check from exposing anything.
   const guarded = (pathname.startsWith("/admin") && !PUBLIC_ADMIN.has(pathname)) || pathname.startsWith("/api/admin");
-  if (guarded && !isAdminUser(data.user, parseAdminEmails(process.env.ANGEL_ADMIN_EMAILS))) {
+  const organizer = isAdminUser(data.user, parseAdminEmails(process.env.ANGEL_ADMIN_EMAILS));
+  // OptiMaxProAI's assistant gets in only to the few pages and routes opened to assistants. Each of those checks its exact area again.
+  if (guarded && !organizer && isAdminUser(data.user, parseAdminEmails(process.env.ANGEL_ASSISTANT_EMAILS))) {
+    if (assistantPathPossible(pathname)) return res;
+    if (pathname.startsWith("/api/")) return NextResponse.json({ error: "Not allowed for assistants." }, { status: 403 });
+    const home = req.nextUrl.clone();
+    home.pathname = "/admin/settings";
+    home.search = "";
+    return NextResponse.redirect(home);
+  }
+  if (guarded && !organizer) {
     if (pathname.startsWith("/api/")) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
     const login = req.nextUrl.clone();
     login.pathname = "/admin/login";

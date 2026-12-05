@@ -1,14 +1,14 @@
 import Link from "next/link";
 import { SiteShell } from "@/components/Festive";
 import HouseholdForm from "@/components/admin/HouseholdForm";
-import { requireAdmin } from "@/lib/auth";
+import { requireStaff } from "@/lib/auth";
 import { getCampaign } from "@/lib/campaign";
 import { loadConfig } from "@/lib/campaignView";
 
 export const dynamic = "force-dynamic";
 
 export default async function NewHousehold() {
-  await requireAdmin();
+  await requireStaff("families");
   const s = await (await getCampaign()).store.getSettings();
   return (
     <SiteShell admin>

@@ -1,7 +1,7 @@
 import { SiteShell } from "@/components/Festive";
 import HouseholdForm from "@/components/admin/HouseholdForm";
 import PublicHome from "@/components/PublicHome";
-import { requireAdmin } from "@/lib/auth";
+import { requireStaff } from "@/lib/auth";
 import { getCampaign } from "@/lib/campaign";
 import { loadConfig } from "@/lib/campaignView";
 
@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
  * unpublished draft. Organizers only. Nothing here can adopt a child or save a family.
  */
 export default async function PreviewFrame({ searchParams }: { searchParams?: { view?: string } }) {
-  await requireAdmin();
+  await requireStaff("config");
   if (searchParams?.view === "intake") {
     const [{ campaign }, season] = await Promise.all([loadConfig({ draft: true }), getCampaign().then((c) => c.store.getSettings())]);
     return (

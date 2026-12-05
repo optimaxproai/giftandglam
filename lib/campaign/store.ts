@@ -11,6 +11,7 @@ import type { DonationOffer,DonationOfferInput,DonationOfferUpdate } from "../do
 
 export type ArchiveEntry = { year: number; name: string; savedAt: string; children: number; sponsored: number; config: CampaignConfig };
 import type { LockRow } from "../settingsLock";
+import { NO_ASSISTANT_ACCESS, type AssistantAccess } from "../roles";
 export type DesignAsset = { type: string; data: string };
 /** Unpublished campaign settings. The public pages never read this; only the organizer's preview does. */
 export type DraftRow = { campaign: CampaignConfig; savedAt: string; savedBy: string };
@@ -61,6 +62,9 @@ export interface CampaignStore {
   /** Organizer-uploaded campaign artwork (ornament, scene, logo, banner). Stored in drive_settings under design_<kind>. */
   getLock(): Promise<LockRow | null>;
   saveLock(row: LockRow): Promise<void>;
+  /** Whether the church has switched on the OptiMaxProAI assistant's help with families. Off unless an organizer turns it on. */
+  getAssistantAccess(): Promise<AssistantAccess>;
+  saveAssistantAccess(a: AssistantAccess): Promise<void>;
   designAsset(kind: string): Promise<DesignAsset | null>;
   saveDesignAsset(kind: string, asset: DesignAsset | null): Promise<void>;
   /** The draft: what the organizer is working on. Null when everything saved is already live. */
@@ -77,10 +81,10 @@ const nowIso = () => new Date().toISOString();
 
 /* ------------------------------------------------------------------ memory */
 
-type MemState = { children: ChildRow[]; families: Map<string, FamilyRow & { phone_norm?: string | null; email_norm?: string | null }>; sponsors: Map<string, SponsorRow & { email_norm: string }>; sponsorContacts: Map<string, SponsorContact>; sponsorFlyers: Map<string, SponsorFlyer>; sponsorLogos: Map<string, SponsorLogo>; designs: Map<string, DesignAsset>; draftDesigns: Map<string, DesignAsset>; draft: DraftRow | null; lock: LockRow | null; giftItems: GiftItem[]; donationOffers:DonationOffer[]; settings: Settings; config: ConfigPair; archive: ArchiveEntry[]; no: number; code: number };
+type MemState = { children: ChildRow[]; families: Map<string, FamilyRow & { phone_norm?: string | null; email_norm?: string | null }>; sponsors: Map<string, SponsorRow & { email_norm: string }>; sponsorContacts: Map<string, SponsorContact>; sponsorFlyers: Map<string, SponsorFlyer>; sponsorLogos: Map<string, SponsorLogo>; designs: Map<string, DesignAsset>; draftDesigns: Map<string, DesignAsset>; draft: DraftRow | null; lock: LockRow | null; assistant: AssistantAccess; giftItems: GiftItem[]; donationOffers:DonationOffer[]; settings: Settings; config: ConfigPair; archive: ArchiveEntry[]; no: number; code: number };
 
 export function emptyState(): MemState {
-  return { children: [], families: new Map(), sponsors: new Map(), sponsorContacts: new Map(), sponsorFlyers: new Map(), sponsorLogos: new Map(), designs: new Map(), draftDesigns: new Map(), draft: null, lock: null, giftItems: [], donationOffers:[], settings: { maxAge: DEFAULT_MAX_AGE, maxAgeConfirmed: false, labelStock: null }, config: { campaign: resolveCampaign(null), platform: resolvePlatform(null) }, archive: [], no: 0, code: 0 };
+  return { children: [], families: new Map(), sponsors: new Map(), sponsorContacts: new Map(), sponsorFlyers: new Map(), sponsorLogos: new Map(), designs: new Map(), draftDesigns: new Map(), draft: null, lock: null, assistant: { ...NO_ASSISTANT_ACCESS }, giftItems: [], donationOffers:[], settings: { maxAge: DEFAULT_MAX_AGE, maxAgeConfirmed: false, labelStock: null }, config: { campaign: resolveCampaign(null), platform: resolvePlatform(null) }, archive: [], no: 0, code: 0 };
 }
 
 /** In-memory store. Mirrors the database rules (angel codes, published-needs-approved, atomic claim). */
@@ -161,6 +165,12 @@ export function createMemoryStore(state: MemState = emptyState(), newRecordId = 
     },
     async savePlatformConfig(p) {
       state.config.platform = clone(p);
+    },
+    async getAssistantAccess() {
+      return { ...state.assistant };
+    },
+    async saveAssistantAccess(a) {
+      state.assistant = { ...a };
     },
     async getLock() {
       return clone(state.lock);
@@ -364,6 +374,13 @@ export function createSupabaseStore(): CampaignStore {
     },
     async savePlatformConfig(p) {
       ok(await db().from("drive_settings").upsert({ key: SETTINGS_KEYS.platform, value: p, updated_at: nowIso() }));
+    },
+    async getAssistantAccess() {
+      const row = ok(await db().from("drive_settings").select("value").eq("key", "assistant_access").maybeSingle()) as { value?: Partial<AssistantAccess> } | null;
+      return { families: row?.value?.families === true, grantedBy: row?.value?.grantedBy || "", grantedAt: row?.value?.grantedAt || "" };
+    },
+    async saveAssistantAccess(a) {
+      ok(await db().from("drive_settings").upsert({ key: "assistant_access", value: a, updated_at: nowIso() }));
     },
     async getLock() {
       const row = ok(await db().from("drive_settings").select("value").eq("key", "settings_lock").maybeSingle()) as { value?: LockRow } | null;

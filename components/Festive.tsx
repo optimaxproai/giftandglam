@@ -6,6 +6,8 @@ import { reviewMode } from "@/lib/mode";
 import Countdown from "@/components/Countdown";
 import { loadConfig } from "@/lib/campaignView";
 import { dayLabel } from "@/lib/campaignConfig";
+import { staffRole } from "@/lib/auth";
+import { getCampaign } from "@/lib/campaign";
 
 /** Deterministic flakes (no randomness, so server and client markup match). */
 export function Snow() {
@@ -59,6 +61,8 @@ export function Tree({ size = 38 }: { size?: number }) {
 export async function SiteShell({ children, hero, admin = false, draft = false }: { children: ReactNode; hero?: ReactNode; admin?: boolean; draft?: boolean }) {
   const { campaign } = await loadConfig({ draft });
   const drive = driveFor(campaign);
+  const assistant = admin && (await staffRole()) === "assistant";
+  const famHelp = assistant ? (await (await getCampaign()).store.getAssistantAccess()).families : false;
   return (
     <>
       {reviewMode() ? (
@@ -80,7 +84,15 @@ export async function SiteShell({ children, hero, admin = false, draft = false }
             </Link>
             {!admin && <Countdown due={drive.returnBy.toISOString()} label={drive.returnByLabel} opened={campaign.dates.treeOpens ? new Date(campaign.dates.treeOpens + "T05:00:00Z").toISOString() : undefined} />}
             <div className="nav-links">
-              {admin ? (
+              {assistant ? (
+                <>
+                  <Link href="/admin/settings">Settings</Link>
+                  <Link href="/admin/preview">Preview</Link>
+                  {famHelp && <Link href="/admin/households">Families</Link>}
+                  {famHelp && <Link href="/admin/import">Import Applications</Link>}
+                  <Link href="/">View tree</Link>
+                </>
+              ) : admin ? (
                 <>
                   <Link href="/admin">Overview</Link>
                   <Link href="/admin/households">Families</Link>

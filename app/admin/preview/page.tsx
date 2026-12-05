@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { SiteShell } from "@/components/Festive";
 import PreviewClient from "@/components/admin/PreviewClient";
-import { requireAdmin } from "@/lib/auth";
+import { requireStaff } from "@/lib/auth";
 import { getCampaign } from "@/lib/campaign";
 import { goLiveChecks } from "@/lib/campaignConfig";
 import { describeChanges, hasChanges, lockedPartsEqual, workingCopy } from "@/lib/campaignDraft";
@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 
 /** The preview page: your unpublished draft shown as sponsors will see it, with the only Make this live button. */
 export default async function PreviewPage() {
-  await requireAdmin();
+  await requireStaff("config");
   const { store } = await getCampaign();
   const [{ live, draft }, unlocked] = await Promise.all([workingCopy(store), settingsUnlocked()]);
   const changed = draft && hasChanges(live, draft.campaign) ? draft : null;

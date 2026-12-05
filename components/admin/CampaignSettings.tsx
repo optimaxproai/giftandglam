@@ -14,7 +14,7 @@ import {
   goLiveChecks, readyToGoLive, type CampaignConfig, type GoLiveCheck, type MotifId, type PlatformConfig,
 } from "@/lib/campaignConfig";
 
-export type SettingsContext = { email: string; maxAge: number; maxAgeConfirmed: boolean; organizers: string[]; approvedChildren: number; archive: { year: number; name: string; savedAt: string; children: number; sponsored: number }[] };
+export type SettingsContext = { role: "organizer" | "assistant"; assistants: string[]; assistantFamilies: boolean; assistantGrantedBy: string; assistantGrantedAt: string; email: string; maxAge: number; maxAgeConfirmed: boolean; organizers: string[]; approvedChildren: number; archive: { year: number; name: string; savedAt: string; children: number; sponsored: number }[] };
 
 /** Little inline picture for each artwork choice, also used in the live preview. */
 export function MotifIcon({ id, size = 28 }: { id: MotifId; size?: number }) {
@@ -110,10 +110,21 @@ export default function CampaignSettings({ initialCampaign, initialPlatform, ctx
   async function finish() { if (!canGoLive) return; if (dirty) await save(true); else router.push("/admin/preview"); }
 
   const pal = paletteFor(c.palette);
+  const [famHelp, setFamHelp] = useState(ctx.assistantFamilies);
+  async function setHelp(on: boolean) {
+    setBusy(true); setMsg(null);
+    try {
+      const res = await fetch("/api/admin/assistant-access", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ families: on }) });
+      if (res.ok) { setFamHelp(on); setMsg({ ok: true, text: on ? "Your assistant can now help with families." : "Your assistant can no longer see families." }); }
+      else setMsg({ ok: false, text: (await res.json().catch(() => ({}))).error || "Couldn't change that." });
+    } catch { setMsg({ ok: false, text: "Couldn't reach the server." }); } finally { setBusy(false); }
+  }
   const responsibility = (
     <section className="panel" aria-labelledby="resp-h">
       <h3 id="resp-h">Your responsibility</h3>
-      {c.termsAcceptedAt
+      {ctx.role !== "organizer" && !c.termsAcceptedAt
+        ? <p className="muted">Only the church organizer can confirm this. Ask them to open Settings and tick the box on the last step.</p>
+        : c.termsAcceptedAt
         ? <p className="ok">Confirmed by {c.termsAcceptedBy} on {new Date(c.termsAcceptedAt).toLocaleDateString()}: {RESPONSIBILITY_TEXT}</p>
         : <label className="ack" style={{ display: "flex", gap: 10, alignItems: "flex-start" }}><input type="checkbox" disabled={busy} onChange={(e) => { if (e.target.checked) act("accept_terms"); }} /><span>{RESPONSIBILITY_TEXT}<small className="muted" style={{ display: "block" }}>Required to go live. Your name and today's date are saved. <Link href="/privacy">Privacy Policy</Link> · <Link href="/terms">Terms of Use</Link></small></span></label>}
     </section>
@@ -321,7 +332,19 @@ export default function CampaignSettings({ initialCampaign, initialPlatform, ctx
         <h3>Organizers</h3>
         <p className="muted">These accounts can sign in to the organizer console. Everyone listed has full organizer access.</p>
         <div className="tw"><table><thead><tr><th>Email</th></tr></thead><tbody>{ctx.organizers.map((e) => <tr key={e}><td>{e}</td></tr>)}</tbody></table></div>
-        <p className="muted" style={{ marginTop: 10 }}>To add or remove an organizer, an owner updates the ANGEL_ADMIN_EMAILS setting in Vercel. Separate roles (such as a helper who only checks in gifts) are not built yet.</p>
+        <p className="muted" style={{ marginTop: 10 }}>To add or remove an organizer, an owner updates the ANGEL_ADMIN_EMAILS setting in Vercel.</p>
+      </section>}
+
+      {on("team") && ctx.role === "organizer" && <section className="panel">
+        <h3>OptiMaxProAI assistant</h3>
+        <p className="muted">An assistant from OptiMaxProAI can help you set up. By default an assistant can open <b>Settings, Preview and Go live only</b>. They can never see families, children, sponsors, donations or gifts.</p>
+        {ctx.assistants.length > 0
+          ? <p>Assistant accounts: {ctx.assistants.join(", ")}</p>
+          : <p className="muted">No assistant has been given an account on this site.</p>}
+        {ctx.assistants.length > 0 && <label className="ack" style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
+          <input type="checkbox" checked={famHelp} disabled={busy} onChange={(e) => void setHelp(e.target.checked)} />
+          <span><b>Let our assistant help with families</b> (managed support). This lets them open Families and Import, which show children's names and parents' details. They still cannot see sponsors, donations or gifts. Switch it off any time.{ctx.assistantGrantedAt && <small className="muted" style={{ display: "block" }}>Last changed by {ctx.assistantGrantedBy} on {new Date(ctx.assistantGrantedAt).toLocaleDateString()}.</small>}</span>
+        </label>}
       </section>}
 
       {on("golive") && <>

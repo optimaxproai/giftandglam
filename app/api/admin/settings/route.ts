@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { adminUser, platformUser } from "@/lib/auth";
+import { platformUser, staffUser } from "@/lib/auth";
 import { settingsUnlocked } from "@/lib/settingsAccess";
 import { getCampaign } from "@/lib/campaign";
 import { forceSettingsSync } from "@/lib/campaign/index";
@@ -19,7 +19,7 @@ const Body = z.union([
 
 /** Organizers read and save the campaign settings. The platform block is returned and saved only for OptiMaxProAI accounts. */
 export async function GET() {
-  if (!(await adminUser())) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
+  if (!(await staffUser("config"))) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
   const { store } = await getCampaign();
   const unlocked = await settingsUnlocked();
   const cfg = await store.getConfig();
@@ -29,7 +29,7 @@ export async function GET() {
 }
 
 export async function POST(req: Request) {
-  const user = await adminUser();
+  const user = await staffUser("config");
   if (!user) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
   const unlocked = await settingsUnlocked();
   const parsed = Body.safeParse(await req.json().catch(() => null));
@@ -38,6 +38,8 @@ export async function POST(req: Request) {
   const current = await store.getConfig();
   const work = await workingCopy(store);
   const data = parsed.data;
+  // Confirming responsibility and starting a new year are the church's decisions. The OptiMaxProAI assistant can set up and publish, never these.
+  if ((data.action === "accept_terms" || data.action === "start_next_year") && user.role !== "organizer") return NextResponse.json({ error: "Only the church organizer can do that." }, { status: 403 });
   if (data.action === "accept_terms") {
     // Accepting the terms is a fact about the owner, not a design choice, so it applies to live and to any draft at once.
     const stamp = { termsAcceptedBy: user.email, termsAcceptedAt: new Date().toISOString() };

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { adminUser } from "@/lib/auth";
+import { staffUser } from "@/lib/auth";
 import { settingsUnlocked } from "@/lib/settingsAccess";
 import { getCampaign } from "@/lib/campaign";
 import { DESIGN_KINDS, checkDesign } from "@/lib/designAssets";
@@ -12,7 +12,7 @@ const Body = z.object({ kind: z.enum(DESIGN_KINDS), dataUrl: z.string().max(2_30
 
 /** Upload or remove one piece of campaign artwork. It goes into the draft only: the live pages keep their current artwork until the draft is made live. */
 export async function POST(req: Request) {
-  const user = await adminUser();
+  const user = await staffUser("config");
   if (!user) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
   if (!(await settingsUnlocked())) return NextResponse.json({ error: "Campaign settings are locked." }, { status: 403 });
   const parsed = Body.safeParse(await req.json().catch(() => null));
