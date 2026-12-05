@@ -1,0 +1,125 @@
+# Gift & Glam Virtual Angel Tree: living feature list
+
+**Read this first in any new chat.** It is the single source of truth for what is built, what is decided, and what is
+planned. Keep it updated in the same pull request as any feature change (stale entries are bugs).
+Last updated: 2026-12-05 (after PR #43 drafts/preview and the wizard mockup v3).
+
+Older, detailed handoffs: `docs/PRD.md` (original product spec), `docs/2026_GIFT_CYCLE_HANDOFF.md`,
+`docs/2026_FINAL_POLISH_HANDOFF.md`. Where they disagree with this file, this file wins.
+
+Legend: **BUILT** (merged to main) · **DECIDED** (agreed, not built) · **MOCKED** (design approved, not built) · **IDEA** (not committed).
+
+## 1. What this is
+
+A white-label "virtual Angel Tree" gift-drive site by OptiMaxProAI (first customer: Paradigm & Oh MyMy's Gift & Glam).
+Families are entered by organizers, each child becomes an ornament ("angel") on a public tree, sponsors adopt a child
+with no account, shop the wish list, and return gifts. Stack: Next.js 14 App Router, TypeScript, plain CSS
+(`app/globals.css`), Supabase, Vercel, Resend (email), Anthropic (import parsing), Vitest.
+Repo `optimaxproai/giftandglam`, `main` auto-deploys. Unrelated to OptiEatsAI.
+
+## 2. Architecture decisions (DECIDED)
+
+| Decision | Detail |
+|---|---|
+| One copy per customer | Each white-label customer gets their **own deployment and their own Supabase database**. No multi-tenancy. Customer differences live in settings, never in forks. |
+| Your sales tool | OptiMaxProAI's own back end is a **demo copy** used to walk a prospect to the preview page. It never goes live. |
+| Provisioning | First 2–3 customers: a manual checklist (Supabase project, schema, Vercel project, env vars, domain, invite first organizer). Automate after we see what varies. |
+| Schema updates | Migrations in `supabase/migrations/` are applied to every customer database. Keep a list and script it when there is more than one. |
+| Children's privacy | All tables server-only (RLS on, no policies). Public output goes through `toPublic` in `lib/child.ts` (tested): no full names, parent details, sponsor identity or notes. |
+
+## 3. Built features
+
+### Public site
+- BUILT Home page with tree, countdown, progress, filters (search, age, gender, availability), ways to donate, sponsor wall, Share the Joy (copyable link, QR flyer). Shared logic in `components/PublicHome.tsx`; `app/page.tsx` is a thin wrapper.
+- BUILT Tree layout: scattered ornaments (deterministic jitter, edges pulled inward, minimum spacing) in `lib/treeLayout.ts`.
+- BUILT Ornament shapes plus custom ornament artwork (replaces the ball for every child, about 56 px, 256×256 PNG/WebP).
+- BUILT Child page `/angel/[id]`: sizes, wishes, siblings by first name, atomic first-come adoption (`claim_child`).
+- BUILT Sponsor My Angels `/mine/[token]` (no account): checklist, bought/received, Done shopping, thank-you page, download/print list, recovery by email. Self-release disabled for 2026.
+- BUILT Donations (store gift cards, extra gifts, party expenses, other ways to give), donor form, organizer management.
+- BUILT Privacy Policy and Terms pages (need lawyer review, see section 7).
+
+### Organizer back end (`/admin`)
+- BUILT Sign-in: password, emailed link, 6-digit code, reset; allow-list `ANGEL_ADMIN_EMAILS`; session refresh middleware.
+- BUILT Import: PDF/photo/email/text read by Claude, siblings grouped, cropped photos; CSV import (21 columns, dedupe); manual household add/edit.
+- BUILT Children table, child profile with private parent panel, status flow (available, claimed, purchased, returned, given), gift card status.
+- BUILT Gifts: individual gift records, By Angel / By Gift views, received/given tracking, shopping lists.
+- BUILT Sponsors: contacts table, copyable reminder text, per-field Display choices (what shows on the tree page), sponsor logos.
+- BUILT Print: labels (many art designs, label stock setting), tree sheets, check-in sheets.
+- BUILT Search, progress report, campaign impact scoreboard, past-campaign archive, Start next year (blocked while unpublished changes exist).
+
+### Settings hub (`/admin/settings`)
+Tabs: Campaign, Look, Artwork, The Tree page, Family intake, Gifts & drop-off, Sponsors & messages, Safety, Team, Account, Go live, Platform.
+- BUILT Six campaign types with suggested wording; colors; every home-page sentence editable; what a child is called.
+- BUILT Artwork uploads (logo, banner, ornament, etc.) with size guides.
+- BUILT Family intake: which extra questions to ask, required/off.
+- BUILT Gifts & drop-off: due date, giveaway day, drop-off location/address/hours/instructions, minimum gifts per child (`lib/campaignConfig.ts`, `lib/drive.ts`).
+- BUILT Settings lock: code-protected tabs (campaign, look, design, treepage, intake, platform). Always open: gifts, sponsors, safety, team, account, go live. (`lib/settingsLock.ts`)
+- BUILT Platform area (OptiMaxProAI only, `ANGEL_PLATFORM_EMAILS`): pause, limits; changes are immediate, not part of the draft.
+- BUILT Go-live checklist (`goLiveChecks` in `lib/campaignConfig.ts`) and terms acceptance recorded.
+
+### Drafts and preview (PR #43)
+- BUILT Saving settings or artwork writes a **draft** only. Public pages read **live** config only.
+- BUILT `/admin/preview`: the draft in an iframe at Desktop/Tablet/Phone widths, a list of changes, **Make this live**, Keep editing, Discard draft. Adopting is disabled in preview.
+- BUILT Gifts, sponsors and messages are editable without the settings code; everything else needs the code, also at publish.
+- Code: `lib/campaignDraft.ts`, `lib/campaign/store.ts`, `driveFor()` (pure, so drafts preview without touching shared globals).
+
+## 4. Next up: the approved plan
+
+Mockup: https://claude.ai/artifact/VFDyvz3SpSMLWSQaU5pErD (Wizard A, version 3; local copy was `wizard-mock.html`).
+
+| Phase | Scope | Status |
+|---|---|---|
+| 1 | **Mail-in option** for gifts (see below); **Go Live = essentials only**; drop-off **hours required**; **responsibility checkbox** under Children & privacy and on the last step, recorded with who and when | DECIDED, next to build |
+| 2 | **Setup wizard** (Wizard A): 7 steps, "N of 7 done" progress bar, "N missing" panel split Required / Recommended with Fix buttons, autosave indicator, Jump-to select, live preview pane; after go-live the same steps become the Settings hub; **All settings** keeps every current tab reachable | MOCKED |
+| 3 | **Thank-you emails to sponsors**: a Communications toggle that really sends, with a hard per-campaign cap, test-to-me, adopters only, one per sponsor, unsubscribe link, never a child's name. Cap is **separate** from the add-on allowance | DECIDED |
+| 4 | **Communications add-on** (extra cost): email drafts for campaign moments (launch, 20 days, 10 days, last call, thank-you), audience, tone, optional 1–2 sentence direction; Facebook/Instagram/Story captions and template-built graphics (1200×630, 1080×1080, 1080×1920). **Copy and download only; nothing is sent or posted** (sending is a later version). Facts come from campaign data; no child details used | MOCKED |
+| 5 | **Provisioning** checklist, then automation; demo copy as the sales walkthrough (6 slides ending in "Create their workspace") | DECIDED |
+
+### Go Live: essentials only (DECIDED)
+Required: campaign name; gifts-due date; a way to get gifts back (drop-off location + address + **hours**, or mail-in address + order-by date, or both); the responsibility confirmation.
+Recommended (never blocks): organization name, giveaway day, logo, own ornament art, a second organizer, first families (import after going live).
+Currently `goLiveChecks` is stricter (two organizers, an approved child, etc.); Phase 1 loosens it.
+
+### Mail-in gifts (DECIDED, not built)
+Sponsors may buy online (Amazon, Target, Walmart) and ship to the organization. Gifts config gets: return method (drop-off / mail / both), ship-to name, mailing address, order-by date, instructions. Rules: use a staffed address, not a home; sponsors write the **angel code** on the package or gift message, **never the child's name**. Must flow into the tree page text, adoption emails, My Angels, thank-you page and print sheets. (Today only `DRIVE.shipByLabel/shipByLong` constants exist.)
+
+### Responsibility checkbox (DECIDED, needs lawyer)
+Wording: "I will review the Privacy Policy and Terms of Use with my organization's council, and I accept responsibility for how this campaign collects and uses families' information." Store who and when (like `accept_terms`). Not legal advice; a lawyer must review it and the Terms before real customers.
+
+## 5. Communications rules (DECIDED)
+- Campaign emails: copy-only in this version. Send-from-the-app is the next version.
+- Only the sponsor thank-you sends automatically (Phase 3), through Resend, capped and opt-out-able.
+- Add-on priced as an add-on with a monthly allowance (idea: 40 emails + 20 graphic sets); price to be validated with the first customers and must cover AI costs. Graphics come from templates, not AI images.
+
+## 6. Ideas (not committed)
+Customer billing inside the app; auto-send campaign emails; scheduled sends; SMS; multi-year reporting; parent-facing apply form; manual photo re-crop; shared rate-limit store.
+
+## 7. Open items and reminders
+- Legal review of Terms, Privacy, and the responsibility sentence.
+- Make the GitHub repo private; confirm rights to all artwork.
+- Vercel env: `ANGEL_PLATFORM_EMAILS` (set, 3 emails; must also be in `ANGEL_ADMIN_EMAILS`; redeploy after changing), `RESEND_API_KEY`, `ANGEL_FROM_EMAIL`, `NEXT_PUBLIC_SITE_URL`, optional `ANGEL_DROP_OFF_*` overrides, `CRON_SECRET` before Dec 2027.
+- First visit to Settings: create the settings code (two fields).
+- Decide Communications add-on price after first customer feedback.
+
+## 8. Working conventions and gotchas
+- **Never** merge a PR unless the owner says "merge it". Apply DB migrations (Supabase MCP) right before merging when a PR needs one.
+- GitHub through `gh api` REST only (porcelain/GraphQL blocked). Merge: `gh api -X PUT repos/optimaxproai/giftandglam/pulls/N/merge -f merge_method=merge`.
+- Local `origin/main` can be stale: `git fetch origin main` then `git checkout -B <branch> FETCH_HEAD`. Never `git checkout <branch> -- file` over uncommitted edits.
+- Config lives in `drive_settings` (key/value jsonb, server-only): `max_age`, `label_stock`, `campaign_config` (live), `campaign_draft`, `platform_config`, `campaign_archive`, `design_<kind>`, `draft_design_<kind>`, `settings_lock`.
+- Public pages must read live config only; use `loadConfig({draft})` / `driveFor(c)` for previews, never mutate `DRIVE`.
+- Tests: `npm test`, `npm run typecheck`, `npm run build`. Browser testing: `ANGEL_REVIEW=1 npx next start -p <port>` after a build; use a new port each time; a fresh server has no lock code, so set one before unlocking tabs.
+- Tailwind is not used; plain CSS only.
+- Use fictional data in demos and tests; never real children.
+
+## 9. Where to look
+
+| Need | File |
+|---|---|
+| Campaign config schema and defaults, go-live checks | `lib/campaignConfig.ts` |
+| Draft/publish logic | `lib/campaignDraft.ts`, `app/api/admin/settings/route.ts` |
+| Drop-off and dates text | `lib/drive.ts`, `lib/campaignView.ts` |
+| Settings UI | `components/admin/CampaignSettings.tsx`, `components/admin/settings/` |
+| Preview | `app/admin/preview/`, `components/admin/PreviewClient.tsx` |
+| Adoption and sponsor emails | `app/api/claim/route.ts`, `lib/adoptionNotice.ts`, `lib/sponsorMail.ts` |
+| Tree | `components/InteractiveTree.tsx`, `lib/treeLayout.ts` |
+| Public data safety | `lib/child.ts` (`toPublic`) and its tests |
