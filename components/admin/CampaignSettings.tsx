@@ -297,7 +297,7 @@ export default function CampaignSettings({ initialCampaign, initialPlatform, ctx
       {on("sponsors") && <>
         <section className="panel">
           <h3>Sponsor experience</h3>
-          <label className="check" style={{ display: "flex", gap: 8, margin: "8px 0" }}><input type="checkbox" checked={c.sponsors.showOnTree} onChange={(e) => { setC((x) => ({ ...x, sponsors: { ...x.sponsors, showOnTree: e.target.checked } })); setDirty(true); }} />Show the Our Sponsors section on the home page (only sponsors marked Display appear)</label>
+          <label className="check" style={{ display: "flex", gap: 8, margin: "8px 0" }}><input type="checkbox" checked={c.sponsors.showOnTree} onChange={(e) => { setC((x) => ({ ...x, sponsors: { ...x.sponsors, showOnTree: e.target.checked } })); setDirty(true); }} />Show the Our Donors section on the home page (only donors marked to show on The Tree page appear)</label>
           <label className="field" style={{ maxWidth: 260 }}><span className="lbl">Most children one sponsor can adopt</span><input type="number" min={0} value={c.sponsors.maxPerSponsor} onChange={(e) => { setC((x) => ({ ...x, sponsors: { ...x.sponsors, maxPerSponsor: Math.max(0, Number(e.target.value) || 0) } })); setDirty(true); }} /><small>0 means no limit. Checked when someone adopts.</small></label>
           <p className="muted">Manage individual sponsors, logos and Display under <Link href="/admin/sponsors">Sponsors &amp; Donations</Link>.</p>
         </section>
