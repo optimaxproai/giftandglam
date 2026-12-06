@@ -12,6 +12,7 @@ import SponsorCells from "@/components/admin/SponsorCells";
 import { SortLinkTh } from "@/components/SortHeader";
 import { parseSort, sortRows, type SortKey } from "@/lib/sorting";
 import { displaySponsorName, donorNames } from "@/lib/sponsorDisplay";
+import { recognitionByEmail } from "@/lib/donorRecognition";
 
 export const dynamic = "force-dynamic";
 
@@ -32,12 +33,14 @@ export default async function SponsorsAndDonations({ searchParams }: { searchPar
 }
 
 async function DonationsPanel() {
-  const offers = await (await getCampaign()).store.listDonationOffers();
+  const store = (await getCampaign()).store;
+  const offers = await store.listDonationOffers();
+  const recognized = recognitionByEmail(await store.listSponsorContacts());
   return (
     <>
       <h3>Donations &amp; Volunteers</h3>
       <p className="muted">Review contribution preferences, verify received amounts, and follow up on offers of help.</p>
-      <DonationManagement offers={offers} />
+      <DonationManagement offers={offers} recognized={recognized} />
     </>
   );
 }

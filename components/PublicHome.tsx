@@ -47,7 +47,7 @@ export default async function PublicHome({angel,draft=false}: {angel?: string;dr
     {platform.paused && <div className="banner-warn" role="status">{platform.pauseMessage}</div>}
     {cfg.page.show.thanks && <p className="campaign-thanks">{cfg.welcome}</p>}
     {totals && cfg.page.show.impact && <CampaignImpact totals={totals} year={cfg.year} childWord={cfg.childWord} words={wordsFor(cfg)} christmas={cfg.tradition === "christmas"}/>}
-    {cfg.sponsors.showOnTree && (sponsors.length ? <SponsorsList sponsors={sponsors} words={wordsFor(cfg)}/> : (await adminUser()) && <p className="banner-warn" role="note">Organizers only: the Our {wordsFor(cfg).givers} section appears here once {wordsFor(cfg).aGiver.toLowerCase()} is set to Display. Tick Display (and upload a logo) under <a href="/admin/sponsors">Sponsors &amp; Donations</a>, Sponsor contacts.</p>)}
+    {cfg.sponsors.showOnTree && (sponsors.length ? <SponsorsList sponsors={sponsors} words={wordsFor(cfg)}/> : (await adminUser()) && <p className="banner-warn" role="note">Organizers only: the Our Donors section appears here once a donor is set to show on The Tree. Tick “Show on The Tree page” (and add a logo) under <a href="/admin/sponsors?tab=donations">Sponsors &amp; Donations</a>, Donations.</p>)}
     {cfg.page.show.share && <ShareCampaign {...shareProps(cfg)}/>}
   </SiteShell>;
 }

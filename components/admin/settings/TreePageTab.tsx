@@ -44,7 +44,7 @@ export default function TreePageTab({ c, update, setSponsors }: { c: CampaignCon
           ))}
           <label className="check" style={{ display: "flex", gap: 8, alignItems: "flex-start" }}>
             <input type="checkbox" checked={c.sponsors.showOnTree} onChange={(e) => setSponsors(e.target.checked)} />
-            <span><b>Our Sponsors</b><br /><small className="muted">Sponsors marked Display, with logos.</small></span>
+            <span><b>Our Donors</b><br /><small className="muted">Donors marked “Show on The Tree page”, with logos.</small></span>
           </label>
         </div>
       </section>
