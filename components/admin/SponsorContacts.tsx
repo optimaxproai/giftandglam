@@ -19,7 +19,7 @@ export function ContactForm({ contact, close }: { contact: SponsorContact | null
     try {
       const res = await fetch("/api/admin/sponsors", { method: "POST", body: new FormData(event.currentTarget) });
       const result = await res.json().catch(() => ({}));
-      if (!res.ok) setError(result.error || "Couldn't save sponsor.");
+      if (!res.ok) setError(result.error || "Couldn't save donor.");
       else { router.refresh(); close(); }
     } catch {
       setError("Couldn't reach the server. Try again.");
@@ -30,7 +30,7 @@ export function ContactForm({ contact, close }: { contact: SponsorContact | null
 
   return (
     <form onSubmit={save} className="panel private" style={{ marginBottom: 16 }}>
-      <h3 style={{ marginBottom: 14 }}>{contact ? "Edit sponsor" : "Add sponsor"}</h3>
+      <h3 style={{ marginBottom: 14 }}>{contact ? "Edit donor" : "Add donor"}</h3>
       <input type="hidden" name="id" value={contact?.id ?? ""} />
       <div className="two aligned-fields">
         <div className="field"><label className="lbl" htmlFor="sp-name">Sponsor or contact name</label><input id="sp-name" name="name" required maxLength={160} defaultValue={contact?.name ?? ""} /><label className="check show-on-tree"><input type="checkbox" name="showName" value="true" defaultChecked={contact?.show_name ?? true} />Show on The Tree page</label></div>
@@ -49,9 +49,9 @@ export function ContactForm({ contact, close }: { contact: SponsorContact | null
       {contact?.flyer_name && <label className="check"><input type="checkbox" name="removeFlyer" value="true" checked={removeFlyer} onChange={(e) => setRemoveFlyer(e.target.checked)} />Remove the existing flyer ({contact.flyer_name})</label>}
       <label className="field"><span className="lbl">Sponsor logo (optional)</span><input type="file" name="logo" accept="image/png,image/jpeg,image/webp" /><small>PNG, JPG or WebP, up to 1 MB. Best at 600 × 200 px with a see-through background.</small><label className="check show-on-tree"><input type="checkbox" name="showLogo" value="true" defaultChecked={contact?.show_logo ?? true} />Show on The Tree page</label></label>
       {contact?.logo_type && <label className="check"><input type="checkbox" name="removeLogo" value="true" checked={removeLogo} onChange={(e) => setRemoveLogo(e.target.checked)} />Remove the existing logo</label>}
-      <label className="check" style={{ background: "var(--pine-soft)", borderRadius: 10, padding: "8px 10px" }}><input type="checkbox" name="display" value="true" defaultChecked={contact?.display ?? false} /><span><b>Display this sponsor on The Tree page.</b> Only the parts ticked above appear, never your private notes, email or phone.</span></label>
+      <label className="check" style={{ background: "var(--pine-soft)", borderRadius: 10, padding: "8px 10px" }}><input type="checkbox" name="display" value="true" defaultChecked={contact?.display ?? false} /><span><b>Show this donor on The Tree page.</b> Only the parts ticked above appear, never your private notes, email or phone.</span></label>
       {error && <div className="err" role="alert">{error}</div>}
-      <div className="acts"><button type="submit" className="btn" disabled={busy}>{busy ? "Saving…" : "Save sponsor"}</button><button className="btn ghost" type="button" disabled={busy} onClick={close}>Cancel</button></div>
+      <div className="acts"><button type="submit" className="btn" disabled={busy}>{busy ? "Saving…" : "Save donor"}</button><button className="btn ghost" type="button" disabled={busy} onClick={close}>Cancel</button></div>
     </form>
   );
 }
@@ -87,11 +87,11 @@ export default function SponsorContacts({ contacts }: { contacts: SponsorContact
   return (
     <section style={{ marginBottom: 24 }}>
       <div className="page-h">
-        <div><h3>Sponsor contacts</h3><p className="muted" style={{ margin: 0 }}>Tick <b>Display</b> to show a sponsor, with their logo, at the bottom of The Tree page. Use Edit to choose which parts show.</p></div>
-        <button className="btn" onClick={() => setEntry("new")}>+ Add sponsor</button>
+        <div><h3>Donors &amp; partners on The Tree</h3><p className="muted" style={{ margin: 0 }}>Tick <b>Display</b> to thank a donor, with their logo, at the bottom of The Tree page. You can also do this from the Donations tab. Use Edit to choose which parts show.</p></div>
+        <button className="btn" onClick={() => setEntry("new")}>+ Add donor</button>
       </div>
       {entry && <ContactForm key={entry === "new" ? "new" : entry.id} contact={entry === "new" ? null : entry} close={() => setEntry(null)} />}
-      {contacts.length === 0 ? <div className="panel muted">Add an individual or business sponsor to record their details and flyers.</div> : (
+      {contacts.length === 0 ? <div className="panel muted">Add a donor or business partner you want to thank on The Tree page, with their logo and flyer.</div> : (
         <div className="tw"><table>
           <thead><tr>{th("name", "Name / organization")}{th("contact", "Contact")}<th>Links</th><th>Notes</th>{th("flyer", "Flyer")}{th("shown", "On Tree page")}<th></th></tr></thead>
           <tbody>{sorted.map((contact) => <tr key={contact.id}>

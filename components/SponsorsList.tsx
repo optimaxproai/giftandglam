@@ -6,8 +6,8 @@ export default function SponsorsList({ sponsors, words }: { sponsors: PublicSpon
   const w = words ?? DEFAULT_WORDS;
   if (!sponsors.length) return null;
   return (
-    <section className="panel sponsors-on-tree" aria-label={w.givers}>
-      <h2>Our {w.givers}</h2>
+    <section className="panel sponsors-on-tree" aria-label="Our donors">
+      <h2>Our Donors</h2>
       <p className="muted">Thank you to the businesses and neighbors who make this drive possible.</p>
       <ul className="sponsor-list">
         {sponsors.map((s) => (
