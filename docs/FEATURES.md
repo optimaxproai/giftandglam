@@ -43,6 +43,7 @@ Repo `optimaxproai/giftandglam`, `main` auto-deploys. Unrelated to OptiEatsAI.
 - BUILT Import: PDF/photo/email/text read by Claude, siblings grouped, cropped photos; CSV import (21 columns, dedupe); manual household add/edit.
 - BUILT Children table, child profile with private parent panel, status flow (available, claimed, purchased, returned, given), gift card status.
 - BUILT Gifts: individual gift records, By Angel / By Gift views, received/given tracking, shopping lists.
+- BUILT Gift report (`/admin/gift-report`, organizer only): gifts sponsors SAY they bought (their own check-off, `purchase_source = sponsor`) next to gifts still outstanding, per adopted angel. Choose both / only said-bought / only outstanding, and all sponsors or only those who pressed Done shopping. Print and CSV download (`/api/admin/gift-report`, spreadsheet-safe cells, first name only). "Said bought" stays separate from Received, which an organizer confirms on the Gifts page. Organizer purchases and donation-covered gifts are handled, so they are not listed. No schema change; no public page touched. Logic and tests: `lib/giftReport.ts`.
 - BUILT Sponsors: contacts table, copyable reminder text, per-field Display choices (what shows on the tree page), sponsor logos.
 - BUILT Print: labels (many art designs, label stock setting), tree sheets, check-in sheets.
 - BUILT Search, progress report, campaign impact scoreboard, past-campaign archive, Start next year (blocked while unpublished changes exist).
