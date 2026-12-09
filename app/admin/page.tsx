@@ -37,7 +37,7 @@ export default async function AdminHome() {
     <SiteShell admin>
       <div className="page-h">
         <div><h2>Drive overview</h2><CountdownChip due={DRIVE.returnBy.toISOString()} label={DRIVE.returnByLabel} /></div>
-        <div className="acts"><Link href="/admin/households/new" className="btn">+ Add a family</Link><Link href="/admin/households" className="btn ghost">Families</Link><Link href="/admin/children?view=gift" className="btn ghost">By Gift</Link></div>
+        <div className="acts"><Link href="/admin/households/new" className="btn">+ Add a family</Link><Link href="/admin/households" className="btn ghost">Families</Link><Link href="/admin/children?view=gift" className="btn ghost">By Gift</Link><Link href="/admin/gift-report" className="btn ghost">Gift report</Link></div>
       </div>
       <AdminSearch />
       {!s.settings.maxAgeConfirmed && <div className="banner-warn">The season age limit starts at {s.settings.maxAge} and has not been confirmed. <Link href="/admin/households">Confirm it on the Families page</Link> before deciding anyone.</div>}

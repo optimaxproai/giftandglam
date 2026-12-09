@@ -24,7 +24,7 @@ export default async function Shopping({ searchParams }: { searchParams?: { scop
     <SiteShell admin>
       <div className="page-h">
         <div><h2>Shopping list</h2><p className="muted">Gifts nobody has bought yet, by angel. Organizer only.</p></div>
-        <div className="acts"><Link href="/admin" className="btn ghost">Overview</Link><PrintButton /></div>
+        <div className="acts"><Link href="/admin" className="btn ghost">Overview</Link><Link href="/admin/gift-report" className="btn ghost">Gift report</Link><PrintButton /></div>
       </div>
       <div className="acts no-print" style={{ marginBottom: 12 }}>
         <Link href="/admin/shopping" className={`btn sm ${scope === "all" ? "" : "ghost"}`}>All adopted angels ({every.length})</Link>
