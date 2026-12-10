@@ -23,3 +23,55 @@ export type AdminGiftEdit = { itemId: string; action: "purchase"; source: GiftSo
 export function maySponsorEdit(item: GiftItem, child: ChildRow, sponsorId: string) {
   return item.active && item.child_id === child.id && child.sponsor_id === sponsorId && ["claimed", "purchased"].includes(child.status) && !item.received && !item.donation_assigned && (!item.purchase_source || item.purchase_source === "sponsor");
 }
+
+/* ---- Child editor: which saved gift each editor row stands for (Purchased checkbox) ---- */
+export type RowGift = Pick<GiftItem, "id" | "kind" | "label" | "amount" | "purchase_source" | "received" | "donation_assigned">;
+export type RowLists = { needs: string[]; wants: string[]; cards: { store: string; amount: number }[] };
+export type RowGifts = { needs: (RowGift | null)[]; wants: (RowGift | null)[]; cards: (RowGift | null)[] };
+const toRow = (g: GiftItem): RowGift => ({ id: g.id, kind: g.kind, label: g.label, amount: g.amount, purchase_source: g.purchase_source, received: g.received, donation_assigned: g.donation_assigned });
+
+/**
+ * Pairs each SAVED editor row with its gift record using the same key as requestItems (kind, label, amount, repeat number).
+ * Blank rows, and rows that are not saved yet, have no gift (null): there is nothing to tick until the child is saved.
+ */
+export function rowGifts(lists: RowLists, items: GiftItem[]): RowGifts {
+  const seen = new Map<string, number>();
+  const find = (kind: GiftKind, raw: string, amount: number | null): RowGift | null => {
+    const label = raw.trim(), base = JSON.stringify([kind, label, amount]), n = (seen.get(base) ?? 0) + 1;
+    seen.set(base, n);
+    if (!label) return null;
+    const key = JSON.stringify([kind, label, amount, n]);
+    const g = items.find((x) => x.active && x.item_key === key);
+    return g ? toRow(g) : null;
+  };
+  return { needs: lists.needs.map((l) => find("need", l, null)), wants: lists.wants.map((l) => find("want", l, null)), cards: lists.cards.map((c) => find("gift_card", c.store, c.amount)) };
+}
+
+/** Editing a gift's name makes a new request record. These edits copy the organizer's tracking over so the tick is not lost. */
+export function carryOverEdits(old: Pick<GiftItem, "purchase_source" | "received" | "donation_assigned">, fresh: GiftItem): AdminGiftEdit[] {
+  const out: AdminGiftEdit[] = [];
+  if (old.purchase_source && !fresh.purchase_source) out.push({ itemId: fresh.id, action: "purchase", source: old.purchase_source });
+  if (old.received && !fresh.received) out.push({ itemId: fresh.id, action: "received", value: true });
+  if (old.donation_assigned && !fresh.donation_assigned) out.push({ itemId: fresh.id, action: "donation", value: true });
+  return out;
+}
+
+export type GiftRename = { fromItemId: string; kind: GiftKind; label: string; amount: number | null };
+
+/** After a child is saved: for each renamed gift whose old record was dropped, copy its tracking to the new record. Never touches another child's gifts. */
+export async function carryOverRenames(store: { listGiftItems(ids?: string[]): Promise<GiftItem[]>; setAdminGift(e: AdminGiftEdit): Promise<boolean> }, childId: string, renames: GiftRename[]): Promise<number> {
+  if (!renames.length) return 0;
+  const items = await store.listGiftItems([childId]);
+  const used = new Set<string>();
+  let carried = 0;
+  for (const r of renames) {
+    const old = items.find((g) => g.id === r.fromItemId && g.child_id === childId && !g.active);
+    if (!old) continue;
+    const label = r.label.trim();
+    const fresh = items.find((g) => g.active && !used.has(g.id) && g.kind === r.kind && g.label === label && g.amount === r.amount && !g.purchase_source && !g.received && !g.donation_assigned);
+    if (!fresh) continue;
+    used.add(fresh.id);
+    for (const edit of carryOverEdits(old, fresh)) if (await store.setAdminGift(edit)) carried++;
+  }
+  return carried;
+}

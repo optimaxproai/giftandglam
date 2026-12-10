@@ -631,3 +631,23 @@ button[data-motif="sun"] { border-radius: 0 !important; clip-path: polygon(50% 0
 .wiz-frame{width:390px;height:722px;border:0;transform:scale(.7);transform-origin:top left}
 @media (max-width:1100px){.wiz{grid-template-columns:170px minmax(0,1fr)}.wiz-pv{display:none}}
 @media (max-width:720px){.wiz{grid-template-columns:1fr}.wiz-rail{display:none;position:static}}
+
+/* Child editor: Purchased checkbox column. The corner x keeps every gift on one row. Untracked editors (new family, import) are unchanged. */
+.item-field.plain { display: contents; }
+.item-row.has-check { grid-template-columns: minmax(0, 1fr) 64px; gap: 8px 10px; }
+.gift-card-row.has-check { grid-template-columns: minmax(0, 1fr) 68px 64px; gap: 8px 10px; }
+.item-field { position: relative; min-width: 0; }
+.item-field .item-remove { position: absolute; top: 4px; right: 6px; width: 22px; height: 22px; font-size: 1rem; }
+.item-field textarea.item-text { padding-right: 30px; }
+.item-field input { width: 100%; padding-right: 30px; }
+.item-colh { display: grid; grid-template-columns: minmax(0, 1fr) 64px; gap: 10px; font-size: .7rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+.item-colh.card { grid-template-columns: minmax(0, 1fr) 68px 64px; }
+.item-colh span:last-child { text-align: center; }
+.gift-check-cell { display: grid; place-items: center; cursor: pointer; }
+.gift-check-cell input { appearance: none; -webkit-appearance: none; width: 28px; height: 28px; margin: 0; border-radius: 8px; border: 2px solid var(--line); background: #fff; display: grid; place-items: center; cursor: pointer; font: 700 16px/1 var(--font-body); color: #fff; }
+.gift-check-cell input:checked::after { content: "\2713"; }
+.gift-check-cell input.sp:checked { background: var(--gold); border-color: var(--gold-deep); color: #4a3200; }
+.gift-check-cell input.got:checked { background: var(--pine); border-color: var(--pine); }
+.gift-check-cell input.oth:checked { background: #8a9791; border-color: #6d7b75; }
+.gift-check-cell input:disabled { cursor: not-allowed; }
+.gift-check-cell input:disabled:not(:checked) { opacity: .5; }
