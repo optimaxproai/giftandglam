@@ -10,6 +10,7 @@ import { db } from "@/lib/supabase/admin";
 import { GiftCardsSchema, giftCardFields, readGiftCards } from "@/lib/giftCards";
 import { loadConfig } from "@/lib/campaignView";
 import { mergeExtra } from "@/lib/intake";
+import { carryOverRenames } from "@/lib/giftItems";
 
 export const dynamic = "force-dynamic";
 
@@ -34,8 +35,11 @@ const Patch = z
   .partial();
 const FamilyPatch = z.object({ parent_name: z.string().trim().min(1).max(160), phone: str, email: str, story: z.string().trim().max(1000).nullable(), extra: z.record(z.string().max(40), z.string().max(300)) }).partial();
 
+// Renamed gifts: the old request record is dropped when a name changes, so its tracking is copied to the new one.
+const Renames = z.array(z.object({ fromItemId: z.string().uuid(), kind: z.enum(["need", "want", "gift_card"]), label: z.string().trim().min(1).max(200), amount: z.number().int().nullable() })).max(120);
+
 const Body = z.discriminatedUnion("action", [
-  z.object({ action: z.literal("update"), id: z.string().uuid(), patch: Patch.optional(), family: FamilyPatch.optional() }),
+  z.object({ action: z.literal("update"), id: z.string().uuid(), patch: Patch.optional(), family: FamilyPatch.optional(), renames: Renames.optional() }),
   z.object({ action: z.literal("status"), id: z.string().uuid(), status: z.enum(["available", "claimed", "purchased", "returned", "given"]) }),
   z.object({ action: z.literal("gift"), id: z.string().uuid(), value: z.enum(["none", "pledged", "received"]) }),
   z.object({ action: z.literal("clear_all"), id: z.string().uuid() }),
@@ -78,6 +82,7 @@ export async function POST(req: Request) {
         if (Object.keys(patch).length) await store.patchChild(b.id, patch);
         if (age !== undefined) await campaign.setAge(b.id, age, false, admin.email, ageMonths ?? null); // the age rule runs on every age change
       }
+      if (b.renames?.length) await carryOverRenames(store, b.id, b.renames);
       if (b.family && Object.keys(b.family).length) {
         const c = (await store.list()).find((x) => x.id === b.id);
         if (!c) throw new CampaignError("Child not found.", "not_found");

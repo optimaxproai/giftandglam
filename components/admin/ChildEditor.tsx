@@ -1,12 +1,13 @@
 "use client";
 /* eslint-disable @next/next/no-img-element */
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Ornament } from "../Ornament";
 import ItemListEditor, { cleanListItems } from "./ItemListEditor";
 import SizeField from "./SizeField";
 import GiftCardEditor from "./GiftCardEditor";
 import { cleanGiftCards, type GiftCard } from "@/lib/giftCards";
+import { rowGifts, type GiftItem, type GiftRename, type RowGift, type RowGifts } from "@/lib/giftItems";
 import { AGE_HINT, ageInputValue, parseAgeInput } from "@/lib/age";
 import IntakeFields from "./IntakeFields";
 import { activeFields, type IntakeConfig } from "@/lib/intake";
@@ -40,7 +41,7 @@ async function post(body: unknown): Promise<string | null> {
   if (res.ok) return null;
   return (await res.json().catch(() => ({}))).error || "Couldn't save";
 }
-export default function ChildEditor({ child, family, intake }: { child: EditChild; family: EditFamily; intake: IntakeConfig }) {
+export default function ChildEditor({ child, family, intake, gifts }: { child: EditChild; family: EditFamily; intake: IntakeConfig; /** This child's active gift records, for the Purchased checkboxes. */ gifts: GiftItem[] }) {
   const childFields = activeFields(intake, "child"), familyFields = activeFields(intake, "family");
   const router = useRouter();
   const [c, setC] = useState(child);
@@ -50,6 +51,41 @@ export default function ChildEditor({ child, family, intake }: { child: EditChil
   const [busy, setBusy] = useState(false);
   const [ver, setVer] = useState(0);
   const set = (p: Partial<typeof c>) => setC((x) => ({ ...x, ...p }));
+  // The saved gift behind each row. Rows added or renamed since the last save have none until saved.
+  const [rg, setRg] = useState<RowGifts>(() => rowGifts({ needs: child.needs, wants: child.wants, cards: child.giftCards }, gifts));
+  const latest = useRef(c);
+  latest.current = c;
+  const awaitSaved = useRef(false);
+  useEffect(() => {
+    if (!awaitSaved.current) return;
+    awaitSaved.current = false;
+    const x = latest.current;
+    setRg(rowGifts({ needs: x.needs, wants: x.wants, cards: x.giftCards }, gifts));
+  }, [gifts]);
+
+  async function tick(list: keyof RowGifts, index: number, on: boolean) {
+    const g = rg[list][index];
+    if (!g) return;
+    const apply = (source: RowGift["purchase_source"]) => setRg((r) => ({ ...r, [list]: r[list].map((x, i) => (i === index && x ? { ...x, purchase_source: source } : x)) }));
+    apply(on ? "sponsor" : null);
+    const res = await fetch("/api/admin/gifts", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ itemId: g.id, action: "purchase", source: on ? "sponsor" : null }) });
+    if (res.ok) return setMsg({ ok: true, t: `Saved: “${g.label}” marked ${on ? "bought" : "not bought"}.` });
+    apply(g.purchase_source);
+    setMsg({ ok: false, t: (await res.json().catch(() => ({}))).error || "That tick didn't save. Try again." });
+  }
+
+  /** Gifts whose name changed and that already have tracking: the server copies it to the renamed record. */
+  function renames(): GiftRename[] {
+    const out: GiftRename[] = [];
+    const add = (g: RowGift | null | undefined, label: string, amount: number | null) => {
+      const l = label.trim();
+      if (g && l && (g.label !== l || g.amount !== amount) && (g.purchase_source || g.received || g.donation_assigned)) out.push({ fromItemId: g.id, kind: g.kind, label: l, amount });
+    };
+    c.needs.forEach((t, i) => add(rg.needs[i], t, null));
+    c.wants.forEach((t, i) => add(rg.wants[i], t, null));
+    c.giftCards.forEach((card, i) => add(rg.cards[i], card.store, card.amount));
+    return out;
+  }
 
   async function save() {
     const a = parseAgeInput(ageIn);
@@ -60,6 +96,7 @@ export default function ChildEditor({ child, family, intake }: { child: EditChil
     const err = await post({
       action: "update",
       id: child.id,
+      renames: renames(),
       patch: {
         full_name: c.fullName,
         age: ageChanged ? a.age : undefined,
@@ -81,7 +118,13 @@ export default function ChildEditor({ child, family, intake }: { child: EditChil
     });
     setBusy(false);
     setMsg(err ? { ok: false, t: err } : { ok: true, t: "Saved." });
-    if (!err) router.refresh();
+    if (!err) {
+      // Keep each row's tracking while the page reloads the new records.
+      setRg((r) => ({ needs: r.needs.filter((_, i) => c.needs[i]?.trim()), wants: r.wants.filter((_, i) => c.wants[i]?.trim()), cards: r.cards.filter((_, i) => c.giftCards[i]?.store.trim()) }));
+      setC((x) => ({ ...x, needs: cleanListItems(x.needs), wants: cleanListItems(x.wants), giftCards: cleanGiftCards(x.giftCards) }));
+      awaitSaved.current = true;
+      router.refresh();
+    }
   }
 
   async function newPhoto(file: File) {
@@ -128,10 +171,10 @@ export default function ChildEditor({ child, family, intake }: { child: EditChil
           <SizeField kind="shoes" value={c.shoes} onChange={(shoes) => set({ shoes })} />
         </div>
         <div className="two child-gift-fields">
-          <ItemListEditor kind="wants" items={c.wants} onChange={(wants) => set({ wants })} disabled={busy} />
-          <ItemListEditor kind="needs" items={c.needs} onChange={(needs) => set({ needs })} disabled={busy} />
+          <ItemListEditor kind="wants" items={c.wants} gifts={rg.wants} onToggle={(i, on) => tick("wants", i, on)} onChange={(wants, g) => { set({ wants }); if (g) setRg((r) => ({ ...r, wants: g })); }} disabled={busy} />
+          <ItemListEditor kind="needs" items={c.needs} gifts={rg.needs} onToggle={(i, on) => tick("needs", i, on)} onChange={(needs, g) => { set({ needs }); if (g) setRg((r) => ({ ...r, needs: g })); }} disabled={busy} />
           <ItemListEditor kind="interests" items={c.faves} onChange={(faves) => set({ faves })} disabled={busy} />
-          <GiftCardEditor cards={c.giftCards} onChange={(giftCards) => set({ giftCards })} disabled={busy} />
+          <GiftCardEditor cards={c.giftCards} gifts={rg.cards} onToggle={(i, on) => tick("cards", i, on)} onChange={(giftCards, g) => { set({ giftCards }); if (g) setRg((r) => ({ ...r, cards: g })); }} disabled={busy} />
         </div>
         <IntakeFields fields={childFields} values={{ ...c.extra, favColor: c.favColor }} onChange={(id, v) => (id === "favColor" ? set({ favColor: v }) : set({ extra: { ...c.extra, [id]: v } }))} idPrefix="cx" disabled={busy} />
       </div>

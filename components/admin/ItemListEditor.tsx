@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useId, useLayoutEffect, useRef } from "react";
+import GiftCheck from "./GiftCheck";
+import type { RowGift } from "@/lib/giftItems";
 
 /** Grow a one-line text box to fit its text, so long items wrap instead of being cut off. Never user-resizable. */
 function fit(el: HTMLTextAreaElement | null) {
@@ -19,12 +21,18 @@ export function cleanListItems(items: string[]): string[] {
   return items.map((item) => item.trim()).filter(Boolean);
 }
 
-export default function ItemListEditor({ kind, items, onChange, disabled = false }: {
+export default function ItemListEditor({ kind, items, onChange, disabled = false, gifts, onToggle }: {
   kind: keyof typeof LISTS;
   items: string[];
-  onChange: (items: string[]) => void;
+  /** The second argument is the matching gifts, kept in step with add / remove, only when `gifts` is given. */
+  onChange: (items: string[], gifts?: (RowGift | null)[]) => void;
   disabled?: boolean;
+  /** Child editor only: the saved gift behind each row, which adds the Purchased checkbox column. */
+  gifts?: (RowGift | null)[];
+  onToggle?: (index: number, checked: boolean) => void;
 }) {
+  const tracked = !!gifts;
+  const giftAt = (i: number) => gifts?.[i] ?? null;
   const id = useId();
   const { label, item, limit } = LISTS[kind];
   const inputs = useRef<(HTMLTextAreaElement | null)[]>([]);
@@ -56,12 +64,14 @@ export default function ItemListEditor({ kind, items, onChange, disabled = false
           disabled={disabled || items.length >= limit}
           onClick={() => {
             focusAfterChange.current = items.length;
-            onChange([...items, ""]);
+            onChange([...items, ""], tracked ? [...items.map((_, i) => giftAt(i)), null] : undefined);
           }}
         >+ Add {item}</button>
       </div>
+      {tracked && items.length > 0 && <div className="item-colh" aria-hidden="true"><span /><span>Bought</span></div>}
       {items.map((value, index) => (
-        <div className="item-row" key={index}>
+        <div className={`item-row${tracked ? " has-check" : ""}`} key={index}>
+          <div className={tracked ? "item-field" : "item-field plain"}>
           <textarea
             className="item-text"
             rows={1}
@@ -71,7 +81,7 @@ export default function ItemListEditor({ kind, items, onChange, disabled = false
             maxLength={200}
             disabled={disabled}
             onKeyDown={(e) => { if (e.key === "Enter") e.preventDefault(); }}
-            onChange={(e) => onChange(items.map((current, i) => i === index ? e.target.value.replace(/\s*\n+\s*/g, " ") : current))}
+            onChange={(e) => onChange(items.map((current, i) => i === index ? e.target.value.replace(/\s*\n+\s*/g, " ") : current), tracked ? items.map((_, i) => giftAt(i)) : undefined)}
           />
           <button
             type="button"
@@ -80,9 +90,11 @@ export default function ItemListEditor({ kind, items, onChange, disabled = false
             disabled={disabled}
             onClick={() => {
               focusAfterChange.current = Math.min(index, items.length - 2);
-              onChange(items.filter((_, i) => i !== index));
+              onChange(items.filter((_, i) => i !== index), tracked ? items.map((_, i) => giftAt(i)).filter((_, i) => i !== index) : undefined);
             }}
           ><span aria-hidden="true">×</span></button>
+          </div>
+          {tracked && <GiftCheck gift={giftAt(index)} name={value} disabled={disabled} onToggle={(on) => onToggle?.(index, on)} />}
         </div>
       ))}
     </div>

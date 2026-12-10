@@ -23,7 +23,9 @@ export default async function AdminChild({ params }: { params: { id: string } })
   const c = all.find((x) => x.id === params.id);
   if (!c) notFound();
   const fam = c.family;
-  const donors = donorNames(await (await getCampaign()).store.listDonationOffers());
+  const store = (await getCampaign()).store;
+  const donors = donorNames(await store.listDonationOffers());
+  const gifts = (await store.listGiftItems([c.id])).filter((g) => g.active);
   const onPublicTree = onTree(c);
   const sibs = all.filter((x) => x.family_id === c.family_id && x.id !== c.id);
 
@@ -45,6 +47,7 @@ export default async function AdminChild({ params }: { params: { id: string } })
           child={{ id: c.id, fullName: c.full_name, age: c.age, ageMonths: c.age_months ?? null, gender: c.gender, tops: c.tops || "", coatSize: c.coat_size || "", bottoms: c.bottoms || "", shoes: c.shoes || "", wants: c.wants, needs: c.needs, faves: c.faves, favColor: c.fav_color || "", giftCards: readGiftCards(c), photo: !!c.photo_path, photoPublic: c.photo_public, approved: c.approved, notes: c.organizer_notes || "", extra: c.extra || {} }}
           family={{ parentName: fam?.parent_name || "", phone: fam?.phone || "", email: fam?.email || "", story: fam?.story || "", extra: fam?.extra || {} }}
           intake={(await loadConfig()).campaign.intake}
+          gifts={gifts}
         />
         <div style={{ display: "grid", gap: 16 }}>
           <div className="panel private">
