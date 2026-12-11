@@ -31,17 +31,22 @@ export type RowGifts = { needs: (RowGift | null)[]; wants: (RowGift | null)[]; c
 const toRow = (g: GiftItem): RowGift => ({ id: g.id, kind: g.kind, label: g.label, amount: g.amount, purchase_source: g.purchase_source, received: g.received, donation_assigned: g.donation_assigned });
 
 /**
- * Pairs each SAVED editor row with its gift record using the same key as requestItems (kind, label, amount, repeat number).
+ * Pairs each SAVED editor row with its gift record by kind, label, amount and repeat number (the nth identical row is the nth identical
+ * active record by position). Deliberately NOT by item_key text: the database writes keys with Postgres spacing, the app without.
  * Blank rows, and rows that are not saved yet, have no gift (null): there is nothing to tick until the child is saved.
  */
 export function rowGifts(lists: RowLists, items: GiftItem[]): RowGifts {
+  const groups = new Map<string, GiftItem[]>();
+  for (const g of [...items].filter((x) => x.active).sort((a, b) => a.position - b.position)) {
+    const k = JSON.stringify([g.kind, g.label.trim(), g.amount ?? null]);
+    groups.set(k, [...(groups.get(k) ?? []), g]);
+  }
   const seen = new Map<string, number>();
   const find = (kind: GiftKind, raw: string, amount: number | null): RowGift | null => {
-    const label = raw.trim(), base = JSON.stringify([kind, label, amount]), n = (seen.get(base) ?? 0) + 1;
-    seen.set(base, n);
+    const label = raw.trim(), k = JSON.stringify([kind, label, amount]), n = seen.get(k) ?? 0;
+    seen.set(k, n + 1);
     if (!label) return null;
-    const key = JSON.stringify([kind, label, amount, n]);
-    const g = items.find((x) => x.active && x.item_key === key);
+    const g = groups.get(k)?.[n];
     return g ? toRow(g) : null;
   };
   return { needs: lists.needs.map((l) => find("need", l, null)), wants: lists.wants.map((l) => find("want", l, null)), cards: lists.cards.map((c) => find("gift_card", c.store, c.amount)) };

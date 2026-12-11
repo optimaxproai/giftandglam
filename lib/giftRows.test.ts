@@ -27,6 +27,15 @@ describe("child editor gift rows", () => {
     const found = [...rows.needs, ...rows.wants, ...rows.cards].filter(Boolean).length;
     expect(found).toBe(requestItems(child).length);
   });
+  it("matches records whose item_key uses the database's spacing", async () => {
+    const { store, a } = await fixture();
+    // Production keys come from Postgres jsonb text: spaces after commas. They must still match.
+    const items = (await store.listGiftItems([a])).map((g) => ({ ...g, item_key: JSON.stringify(JSON.parse(g.item_key)).replace(/,/g, ", ") }));
+    const child = (await store.list()).find((c) => c.id === a)!;
+    const rows = rowGifts({ needs: child.needs, wants: child.wants, cards: [{ store: "Target", amount: 25 }] }, items);
+    expect([...rows.needs, ...rows.wants, ...rows.cards].every(Boolean)).toBe(true);
+    expect(rows.wants[0]!.id).not.toBe(rows.wants[1]!.id);
+  });
   it("renaming a gift keeps its purchased, received and donation tracking, and never touches another child", async () => {
     const { store, a, b } = await fixture();
     const [skin] = (await store.listGiftItems([a])).filter((g) => g.label === "skincare");
