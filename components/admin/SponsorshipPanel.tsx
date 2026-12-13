@@ -1,4 +1,5 @@
 "use client";
+import { confetti } from "@/lib/confetti";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { Status } from "@/lib/types";
@@ -63,7 +64,9 @@ export default function SponsorshipPanel({ id, status, gift, sponsor }: { id: st
   const flipStep = (i: number) => {
     const on = level >= i + 1;
     // Turning a step off goes back to the step before it (or Available, which also releases the sponsor).
-    void post({ action: "status", id, status: on ? ORDER[i] : ORDER[i + 1] });
+    const next = on ? ORDER[i] : ORDER[i + 1];
+    // A smaller burst for the team when shopping becomes complete (only on the change, never on page load).
+    void post({ action: "status", id, status: next }).then((ok) => { if (ok && next === "purchased" && status !== "purchased") confetti(90); });
   };
   const setGift = (value: Gift) => void post({ action: "gift", id, value });
 
